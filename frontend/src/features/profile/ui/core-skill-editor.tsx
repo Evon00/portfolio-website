@@ -11,7 +11,7 @@ import { OrderItem, OrderItemRemove } from "@/shared/components/admin/order-item
 import { AdminPanel, PanelHeader } from "@/shared/components/admin/panel";
 import { TextField } from "@/shared/components/form";
 import { Icon } from "@/shared/components/icon";
-import { SkillLogo } from "@/shared/components/skill";
+import { SkillLogo, SkillLogoEmpty } from "@/shared/components/skill";
 import { cn } from "@/shared/utils";
 
 // Figma 관리자 · 프로필 › 메인에 보일 핵심 기술 스택. Order Item(Skill) 목록 + 검색 결과 Skill Option.
@@ -43,11 +43,13 @@ export function CoreSkillEditor({ value, onChange }: CoreSkillEditorProps) {
               dragging={reorder.dragging === index}
               {...reorder.itemProps(index)}
             >
-              {skill.iconUrl && (
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary-hover">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary-hover">
+                {skill.iconUrl ? (
                   <SkillLogo iconUrl={skill.iconUrl} size={16} />
-                </span>
-              )}
+                ) : (
+                  <SkillLogoEmpty name={skill.name} size={20} />
+                )}
+              </span>
               <span className="min-w-0 flex-1 truncate font-mono text-eyebrow text-content-01">{skill.name}</span>
               <span className="font-mono text-mono-m text-content-03">{CATEGORY_LABEL[skill.category]}</span>
               <OrderItemRemove label={skill.name} onClick={() => toggle(skill)} />
@@ -89,11 +91,13 @@ export function CoreSkillEditor({ value, onChange }: CoreSkillEditorProps) {
                   >
                     {checked && <Icon name="check" size={14} />}
                   </span>
-                  {skill.iconUrl && (
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-primary-light text-primary-hover">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-primary-light text-primary-hover">
+                    {skill.iconUrl ? (
                       <SkillLogo iconUrl={skill.iconUrl} size={14} />
-                    </span>
-                  )}
+                    ) : (
+                      <SkillLogoEmpty name={skill.name} size={14} />
+                    )}
+                  </span>
                   <span className="min-w-0 flex-1 truncate text-body-m text-content-01">{skill.name}</span>
                   <CategoryTag category={skill.category} />
                 </label>

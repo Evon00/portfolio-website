@@ -27,6 +27,25 @@ export function SkillLogo(props: { iconUrl?: string | null; size?: number; class
   );
 }
 
+// 관리자 화면 전용. 아이콘이 없을 때 SkillLogo 자리에 점선 빈 칸을 그려 줄을 맞추고,
+// 칸이 충분히 크면 이름 앞 세 글자를 넣는다. 공개 화면은 지금처럼 아이콘 칸 없이 이름만 보여 준다.
+export function SkillLogoEmpty(props: { name: string; size?: number; className?: string }) {
+  const { name, size = 16, className } = props;
+  const label = size >= 18 ? name.replace(/[^\p{L}\p{N}]/gu, "").slice(0, 3).toUpperCase() : "";
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-[4px] border border-dashed border-current font-mono leading-none opacity-70",
+        className,
+      )}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.34) }}
+    >
+      {label}
+    </span>
+  );
+}
+
 // Figma Components › Skill Tag · Skill Tag / More
 const TAG_TONE = {
   white: "bg-content-inverse text-content-01",
@@ -129,7 +148,9 @@ export function SkillChipMedium({ skill }: { skill: SkillView }) {
 }
 
 // Figma Components › Skill Icon. 기술 스택 아이콘 타일 36×36.
-export function SkillIcon({ iconUrl, className }: { iconUrl?: string | null; className?: string }) {
+// name을 넘기면 아이콘이 없을 때 점선 빈 칸을 그린다(관리자 화면).
+export function SkillIcon(props: { iconUrl?: string | null; name?: string; className?: string }) {
+  const { iconUrl, name, className } = props;
   return (
     <span
       className={cn(
@@ -137,7 +158,7 @@ export function SkillIcon({ iconUrl, className }: { iconUrl?: string | null; cla
         className,
       )}
     >
-      <SkillLogo iconUrl={iconUrl} size={20} />
+      {!iconUrl && name ? <SkillLogoEmpty name={name} size={22} /> : <SkillLogo iconUrl={iconUrl} size={20} />}
     </span>
   );
 }

@@ -102,7 +102,7 @@ export function SkillTable() {
               <Tr key={skill.skillId}>
                 <Td className="py-2.5">
                   <span className="flex items-center gap-2.5 text-label-m text-content-01">
-                    {skill.iconUrl ? <SkillIcon iconUrl={skill.iconUrl} /> : null}
+                    <SkillIcon iconUrl={skill.iconUrl} name={skill.name} />
                     {skill.name}
                   </span>
                 </Td>
