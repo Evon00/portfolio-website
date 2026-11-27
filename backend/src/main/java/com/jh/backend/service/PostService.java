@@ -12,7 +12,7 @@ public interface PostService {
     PageResponseDto<FindAllPostsItem> findAllPosts(FindAllPostsRequestDto dto);
 
     // 게시글 상세 조회 (슬러그)
-    FindPostBySlugResponseDto findPostBySlug(String postSlug, String clientIp, String userAgent);
+    FindPostBySlugResponseDto findPostBySlug(String postSlug);
 
     // 게시글 조회수 증가
     IncreasePostViewResponseDto increasePostView(Long postId, String clientIp, String userAgent);

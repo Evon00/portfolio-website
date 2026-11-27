@@ -74,10 +74,10 @@ public class PostServiceImpl implements PostService {
 
     // 게시글 상세 조회 (슬러그, 인증 불필요)
     //      -> 슬러그 형식 검증 없음 (형식이 틀리면 게시글이 없으므로 404)
-    //      -> clientIp, userAgent는 컨트롤러에서 추출 (IpUtils.getClientIp, User-Agent 헤더)
+    //      -> 조회수 증가, 조회 로그 기록 없음 (공개 상세 화면이 캐시되므로 조회수는 increasePostView에서 따로 올림)
     @Override
-    @Transactional
-    public FindPostBySlugResponseDto findPostBySlug(String postSlug, String clientIp, String userAgent) {
+    @Transactional(readOnly = true)
+    public FindPostBySlugResponseDto findPostBySlug(String postSlug) {
 
         // 1. 게시글 조회
         //      -> 삭제된 게시글 제외 (@SQLRestriction)
@@ -85,39 +85,17 @@ public class PostServiceImpl implements PostService {
         Post post = postRepository.findBySlug(postSlug).orElseThrow(
                 () -> new CustomException(ExceptionCode.POST_NOT_FOUND));
 
-        // 2. 같은 IP의 24시간 내 조회 기록 확인
-        //      -> clientIp를 InetAddress로 변환 (IP 문자열이라 DNS 조회 없음)
-        //      -> existsByPostIdAndIpAddressAndCreatedAtAfter(postId, ip, 현재 - 24시간)
-        InetAddress ipAddress = toInetAddress(clientIp);
-        boolean viewed = postViewLogRepository.existsByPostIdAndIpAddressAndCreatedAtAfter(
-                post.getId(), ipAddress, OffsetDateTime.now().minusHours(VIEW_DEDUPLICATION_HOURS));
-
-        // 3. 조회 기록이 없으면 조회수 증가 + 조회 로그 기록
-        //      -> PostRepository.increaseView (UPDATE 쿼리, modified_at 미갱신)
-        //      -> PostViewLog 저장 (IP, User-Agent)
-        //          -> User-Agent가 없거나 비어 있으면 "unknown", 500자 초과시 자름
-        //      -> 조회 기록이 있으면 조회수, 로그 모두 변경 없음
-        //      -> 같은 IP 동시 요청은 중복 증가될 수 있음 (허용)
-        if (!viewed) {
-            postRepository.increaseView(post.getId());
-            postViewLogRepository.save(PostViewLog.builder()
-                    .post(post)
-                    .ipAddress(ipAddress)
-                    .userAgent(normalizeUserAgent(userAgent))
-                    .build());
-        }
-
-        // 4. 게시글 기술 스택 조회 (findAllByPostIdIn, priority 오름차순)
+        // 2. 게시글 기술 스택 조회 (findAllByPostIdIn, priority 오름차순)
         //      -> skillUrl은 s3 key를 공개 주소로 변환
         List<PostSkillItem> skills = postSkillRepository.findAllByPostIdIn(List.of(post.getId())).stream()
                 .map(postSkill -> PostSkillItem.fromEntity(postSkill, fileUtil.toUrl(postSkill.getSkill().getS3Key())))
                 .toList();
 
-        // 5. 응답 DTO로 변환
-        //      -> postView는 증가한 경우 조회한 값 + 1 (엔티티 재조회 없음)
+        // 3. 응답 DTO로 변환
+        //      -> postView는 현재 조회수
         //      -> postThumbnailUrl은 썸네일 s3 key를 공개 주소로 변환 (없으면 null)
         //      -> 본문은 저장된 원문 그대로 응답
-        return FindPostBySlugResponseDto.fromEntity(post, viewed ? post.getView() : post.getView() + 1,
+        return FindPostBySlugResponseDto.fromEntity(post, post.getView(),
                 fileUtil.toUrl(post.getThumbnailS3Key()), skills);
     }
 

@@ -47,12 +47,8 @@ public class PostController {
     // 게시글 상세 조회 (슬러그)
     @FindPostBySlugSwaggerDocs
     @GetMapping("/{postSlug}")
-    public ResponseEntity<CommonApiResponse<FindPostBySlugResponseDto>> findPostBySlug(
-            @PathVariable String postSlug,
-            @Parameter(hidden = true) @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent,
-            HttpServletRequest request) {
-        return ResponseEntity.ok(CommonApiResponse.ok(
-                postService.findPostBySlug(postSlug, IpUtils.getClientIp(request), userAgent)));
+    public ResponseEntity<CommonApiResponse<FindPostBySlugResponseDto>> findPostBySlug(@PathVariable String postSlug) {
+        return ResponseEntity.ok(CommonApiResponse.ok(postService.findPostBySlug(postSlug)));
     }
 
     // 게시글 조회수 증가

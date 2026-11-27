@@ -27,7 +27,7 @@ public record FindPostBySlugResponseDto(
         @Schema(description = "썸네일 URL (본문 첫 번째 업로드 이미지, 없으면 null)", nullable = true, example = "https://cdn.example.com/dev/post/1.png")
         String postThumbnailUrl,
 
-        @Schema(description = "조회수 (이번 조회 반영)", example = "1105")
+        @Schema(description = "현재 조회수", example = "1105")
         Long postView,
 
         @Schema(description = "본문 수정일 (수정 전이면 null)", nullable = true, example = "2026-11-13T10:00:00+09:00")
