@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-// 재발급은 proxy만 하므로 data-source.server.ts(목 구현까지 함께 불러온다)를 거치지 않고 auth.api를 직접 부른다.
+// 재발급은 proxy만 하므로 data-source.server.ts(모든 도메인 구현을 함께 불러온다)를 거치지 않고 auth.api를 직접 부른다.
 import { type AuthTokens, refreshTokens } from "@/shared/_controllers/auth/auth.api";
 import type { ApiErrorBody } from "@/shared/libs/api/error";
 import {

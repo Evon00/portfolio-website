@@ -2,7 +2,7 @@ import type { PostCardView } from "@/shared/_controllers/post";
 import type { ProjectCardView } from "@/shared/_controllers/project";
 import type { SkillView } from "@/shared/components/skill";
 
-// /ui 미리보기 전용 값. 실제 목 데이터는 shared/_controllers/_mock에 있다.
+// /ui 미리보기 전용 값. 실제 데이터는 Spring API에서 온다.
 const skills = (names: string[]): SkillView[] => names.map((name) => ({ name, iconUrl: null }));
 
 export const previewProjects: ProjectCardView[] = [
