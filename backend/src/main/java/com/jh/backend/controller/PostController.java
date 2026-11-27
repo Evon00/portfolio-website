@@ -5,9 +5,11 @@ import com.jh.backend.common.PageResponseDto;
 import com.jh.backend.dto.post.item.FindAllPostsItem;
 import com.jh.backend.dto.post.request.FindAllPostsRequestDto;
 import com.jh.backend.dto.post.response.FindPostBySlugResponseDto;
+import com.jh.backend.dto.post.response.IncreasePostViewResponseDto;
 import com.jh.backend.service.PostService;
 import com.jh.backend.swagger.post.FindAllPostsSwaggerDocs;
 import com.jh.backend.swagger.post.FindPostBySlugSwaggerDocs;
+import com.jh.backend.swagger.post.IncreasePostViewSwaggerDocs;
 import com.jh.backend.util.ip.IpUtils;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,6 +22,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -50,5 +53,16 @@ public class PostController {
             HttpServletRequest request) {
         return ResponseEntity.ok(CommonApiResponse.ok(
                 postService.findPostBySlug(postSlug, IpUtils.getClientIp(request), userAgent)));
+    }
+
+    // 게시글 조회수 증가
+    @IncreasePostViewSwaggerDocs
+    @PostMapping("/{postId}/view")
+    public ResponseEntity<CommonApiResponse<IncreasePostViewResponseDto>> increasePostView(
+            @PathVariable Long postId,
+            @Parameter(hidden = true) @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent,
+            HttpServletRequest request) {
+        return ResponseEntity.ok(CommonApiResponse.ok(
+                postService.increasePostView(postId, IpUtils.getClientIp(request), userAgent)));
     }
 }

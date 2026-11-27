@@ -5,6 +5,7 @@ import com.jh.backend.dto.post.item.FindAllPostsItem;
 import com.jh.backend.dto.post.item.PostSkillItem;
 import com.jh.backend.dto.post.request.FindAllPostsRequestDto;
 import com.jh.backend.dto.post.response.FindPostBySlugResponseDto;
+import com.jh.backend.dto.post.response.IncreasePostViewResponseDto;
 import com.jh.backend.entity.Post;
 import com.jh.backend.entity.PostViewLog;
 import com.jh.backend.exception.CustomException;
@@ -118,6 +119,47 @@ public class PostServiceImpl implements PostService {
         //      -> 본문은 저장된 원문 그대로 응답
         return FindPostBySlugResponseDto.fromEntity(post, viewed ? post.getView() : post.getView() + 1,
                 fileUtil.toUrl(post.getThumbnailS3Key()), skills);
+    }
+
+    // 게시글 조회수 증가 (인증 불필요)
+    //      -> 공개 상세 화면이 캐시된 본문을 보여 준 뒤 따로 호출 (상세 조회는 캐시되므로 조회수를 따로 올림)
+    //      -> clientIp, userAgent는 컨트롤러에서 추출 (IpUtils.getClientIp, User-Agent 헤더)
+    //          -> Next 서버가 방문자 IP를 X-Forwarded-For로 전달, 신뢰 프록시(같은 서버)에서 온 요청만 해석 (forward-headers-strategy=native)
+    @Override
+    @Transactional
+    public IncreasePostViewResponseDto increasePostView(Long postId, String clientIp, String userAgent) {
+
+        // 1. 게시글 조회
+        //      -> 삭제된 게시글 제외 (@SQLRestriction)
+        //      exc. 게시글 미존재 또는 삭제된 경우 에러 처리 (POST_NOT_FOUND, 404)
+        Post post = postRepository.findById(postId).orElseThrow(
+                () -> new CustomException(ExceptionCode.POST_NOT_FOUND));
+
+        // 2. 같은 IP의 24시간 내 조회 기록 확인
+        //      -> clientIp를 InetAddress로 변환 (IP 문자열이라 DNS 조회 없음, 실패시 0.0.0.0)
+        //      -> existsByPostIdAndIpAddressAndCreatedAtAfter(postId, ip, 현재 - 24시간)
+        InetAddress ipAddress = toInetAddress(clientIp);
+        boolean viewed = postViewLogRepository.existsByPostIdAndIpAddressAndCreatedAtAfter(
+                post.getId(), ipAddress, OffsetDateTime.now().minusHours(VIEW_DEDUPLICATION_HOURS));
+
+        // 3. 조회 기록이 없으면 조회수 증가 + 조회 로그 기록
+        //      -> PostRepository.increaseView (UPDATE 쿼리, modified_at 미갱신)
+        //      -> PostViewLog 저장 (IP, User-Agent)
+        //          -> User-Agent가 없거나 비어 있으면 "unknown", 500자 초과시 자름
+        //      -> 조회 기록이 있으면 조회수, 로그 모두 변경 없음
+        //      -> 같은 IP 동시 요청은 중복 증가될 수 있음 (허용)
+        if (!viewed) {
+            postRepository.increaseView(post.getId());
+            postViewLogRepository.save(PostViewLog.builder()
+                    .post(post)
+                    .ipAddress(ipAddress)
+                    .userAgent(normalizeUserAgent(userAgent))
+                    .build());
+        }
+
+        // 4. 응답 DTO로 변환
+        //      -> postView는 증가한 경우 조회한 값 + 1 (엔티티 재조회 없음)
+        return new IncreasePostViewResponseDto(viewed ? post.getView() : post.getView() + 1);
     }
 
     // IP 문자열을 InetAddress로 변환 (IP 문자열이라 DNS 조회 없음, 변환 실패시 0.0.0.0)
