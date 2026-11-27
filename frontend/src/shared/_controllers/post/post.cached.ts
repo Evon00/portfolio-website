@@ -5,13 +5,14 @@ import { findAllPosts, findPostBySlug } from "./post.service";
 import { type PostListFilters, toPostCardView, toPostDetailView, toPostListQuery, toPostPage } from "./post.types";
 
 // 공개 페이지 캐시 (설계 문서 6절). 수정이 없으면 캐시를 그대로 내보내고, 저장·삭제 때 서버 액션이 태그를 비운다.
-// 무효화가 빠져도 목록은 hours, 상세는 days 주기로 다시 만든다.
+// 무효화가 빠져도 목록은 minutes, 상세는 days 주기로 다시 만든다.
+// 목록은 카드의 조회수가 늦게 반영되지 않게 짧게 둔다(조회수 증가는 캐시를 비우지 않는다). 상세 조회수는 ViewCount가 따로 받아 온다.
 
 /** 블로그 목록 한 쪽(검색 · 정렬 · 페이지는 Spring). 조건마다 따로 캐시된다. */
 export async function getCachedPostPage(filters: PostListFilters) {
   "use cache";
   cacheTag(CACHE_TAGS.posts, CACHE_TAGS.skills);
-  cacheLife("hours");
+  cacheLife("minutes");
   return toPostPage(await findAllPosts(toPostListQuery(filters)), toPostCardView);
 }
 

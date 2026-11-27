@@ -24,7 +24,7 @@ function visitorIp(requestHeaders: Headers) {
 }
 
 // 공개 서버 액션: 조회수 증가. 캐시하지 않는다.
-// 반복 증가 제한(같은 IP 24시간 1회)은 Spring이 한다. 프론트의 sessionStorage 방지는 요청을 줄이는 편의 기능이다.
+// 반복 증가 제한(같은 IP 24시간 1회)은 Spring이 한다. 화면은 열 때마다 부르고, 응답의 현재 조회수를 보여 준다.
 export async function increasePostViewAction(postId: number): Promise<ApiResult<{ viewCount: number }>> {
   try {
     const requestHeaders = await headers();
