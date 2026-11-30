@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 
 // 업로드 이미지(S3 + CloudFront) 주소. next/image는 이 주소 아래 이미지만 받는다(그 밖은 400).
+// 이 설정은 빌드할 때 굳어지므로 IMAGE_BASE_URL은 빌드 환경에도 넣어야 한다.
 const imageBaseUrl = process.env.IMAGE_BASE_URL?.replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
+  // 배포: .next/standalone에 실행에 필요한 파일만 모은다(node server.js로 실행).
+  // public · .next/static은 standalone 안으로 따로 복사한다.
+  output: "standalone",
   images: {
     remotePatterns: imageBaseUrl ? [new URL(`${imageBaseUrl}/**`)] : [],
   },
