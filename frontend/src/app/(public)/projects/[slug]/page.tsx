@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { getCachedProjectDetail, getCachedProjects } from "@/shared/_controllers/project/index.server";
 import { formatPeriod } from "@/shared/_controllers/project";
 import { Gallery } from "@/features/project/ui/gallery";
@@ -27,17 +26,9 @@ export async function generateMetadata({ params }: PageProps<"/projects/[slug]">
   return { title: detail.project.title, description: detail.project.summary };
 }
 
-// 목록에 없던 새 slug는 앱 셸(아래 fallback)을 먼저 보내고 본문을 이어서 그린다(Partial Prefetching).
-// params는 Suspense 안에서만 읽는다(설계 문서 6절, Next 문서 incremental-static-regeneration-cache-components).
-export default function ProjectDetailPage({ params }: PageProps<"/projects/[slug]">) {
-  return (
-    <Suspense fallback={<Container size="medium" className="min-h-[60vh] pt-fluid-24-40" />}>
-      <ProjectDetailPageContent params={params} />
-    </Suspense>
-  );
-}
-
-async function ProjectDetailPageContent({ params }: Pick<PageProps<"/projects/[slug]">, "params">) {
+// 목록에 없던 새 slug는 앱 셸(loading.tsx의 스켈레톤)을 먼저 보내고 본문을 이어서 그린다(Partial Prefetching).
+// params는 loading.tsx가 만든 Suspense 안에서 읽는다(설계 문서 6절, Next 문서 incremental-static-regeneration-cache-components).
+export default async function ProjectDetailPage({ params }: PageProps<"/projects/[slug]">) {
   const { slug } = await params;
   const detail = slug === PLACEHOLDER_SLUG ? null : await getCachedProjectDetail(slug);
   if (!detail) notFound();

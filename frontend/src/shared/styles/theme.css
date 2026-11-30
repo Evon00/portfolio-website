@@ -388,4 +388,32 @@
   --duration-drawer-open: 320ms; /* 모바일 드로어 열기 (ease-drawer) */
   --duration-drawer-close: 240ms; /* 모바일 드로어 닫기 (ease-in) */
   --duration-carousel: 350ms; /* 주요 프로젝트 캐러셀 (ease-in-out) */
+
+  /* ---------- 로딩 (Figma Components › Loading · Skeleton 설명) ---------- */
+  /* Loading: 2.2초 동안 아래에서 위로 일정하게 차오르고(0 → 68.75%), 0.6초 머문 뒤(→ 87.5%), 0.4초 동안 서서히 비워진다. 3.2초 반복 */
+  --animate-loading-fill: loading-fill 3.2s linear infinite;
+  /* Skeleton: 1.2초 주기로 투명도 100% ↔ 60% */
+  --animate-skeleton-pulse: skeleton-pulse 1.2s ease-in-out infinite;
+
+  @keyframes loading-fill {
+    0% {
+      clip-path: inset(100% 0 0 0);
+      opacity: 1;
+    }
+    68.75%,
+    87.5% {
+      clip-path: inset(0);
+      opacity: 1;
+    }
+    100% {
+      clip-path: inset(0);
+      opacity: 0;
+    }
+  }
+
+  @keyframes skeleton-pulse {
+    50% {
+      opacity: 0.6;
+    }
+  }
 }

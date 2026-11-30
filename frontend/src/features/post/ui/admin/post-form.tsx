@@ -20,6 +20,7 @@ import { ButtonCompact } from "@/shared/components/button-compact";
 import { AlertDanger, FormLabel, FormMessage, Textarea, TextField } from "@/shared/components/form";
 import { SLUG_PATTERN, toSlug } from "@/shared/utils";
 import { createPostAction, updatePostAction, uploadPostImageAction } from "@/shared/_controllers/post/post.action";
+import { useSkillListQuery } from "@/shared/_controllers/skill";
 
 // Figma 관리자 · 게시글 작성 / 수정. 상태는 컴포넌트 state, 검증은 등록할 때 직접 한다(설계 문서 2절).
 // 본문 이미지는 올릴 때마다 Spring이 id를 준다. 저장할 때 본문에 남아 있는 이미지의 id만 보내 게시글에 연결한다
@@ -75,7 +76,9 @@ function toPostChanges(
 export function PostForm({ post }: PostFormProps) {
   const draftKey = post ? `post:${post.postId}` : "post:new";
   const { ready, draft } = useStoredDraft<PostDraft>(draftKey);
-  if (!ready) return <AdminLoading />;
+  // 기술 목록까지 받은 뒤 폼을 한 번에 보여 준다(기술 선택칸은 같은 쿼리를 캐시에서 바로 읽는다).
+  const skills = useSkillListQuery();
+  if (!ready || skills.isPending) return <AdminLoading />;
   return <PostFormBody post={post} draftKey={draftKey} draft={draft} />;
 }
 

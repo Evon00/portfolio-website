@@ -28,9 +28,8 @@ export function SkillPicker(props: SkillPickerProps) {
           · {value.length > 0 ? `${value.length}개 선택됨` : "아직 선택한 기술이 없어요"}
         </span>
       </p>
-      {isPending ? (
-        <p className="text-body-m text-content-03">기술 스택을 불러오는 중이에요…</p>
-      ) : isError ? (
+      {/* 폼이 기술 목록을 받은 뒤에 열리므로(PostForm · ProjectForm) 여기서는 대기 문구를 두지 않는다. */}
+      {isPending ? null : isError ? (
         <button type="button" onClick={() => refetch()} className="self-start text-label-m text-primary-strong">
           기술 스택을 불러오지 못했어요. 다시 시도
         </button>

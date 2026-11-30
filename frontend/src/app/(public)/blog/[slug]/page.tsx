@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { getCachedLatestPosts, getCachedPostDetail } from "@/shared/_controllers/post/index.server";
 import { ViewCount } from "@/features/post/ui/view-count";
 import { ArticleFooter } from "@/shared/components/back-button";
@@ -30,17 +29,9 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   return { title: detail.post.title, description: detail.post.summary };
 }
 
-// 목록에 없던 새 slug는 앱 셸(아래 fallback)을 먼저 보내고 본문을 이어서 그린다(Partial Prefetching).
-// params는 Suspense 안에서만 읽는다(설계 문서 6절, Next 문서 incremental-static-regeneration-cache-components).
-export default function BlogPostPage({ params }: PageProps<"/blog/[slug]">) {
-  return (
-    <Suspense fallback={<Container size="narrow" className="min-h-[60vh] pt-fluid-24-40" />}>
-      <BlogPostPageContent params={params} />
-    </Suspense>
-  );
-}
-
-async function BlogPostPageContent({ params }: Pick<PageProps<"/blog/[slug]">, "params">) {
+// 목록에 없던 새 slug는 앱 셸(loading.tsx의 스켈레톤)을 먼저 보내고 본문을 이어서 그린다(Partial Prefetching).
+// params는 loading.tsx가 만든 Suspense 안에서 읽는다(설계 문서 6절, Next 문서 incremental-static-regeneration-cache-components).
+export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">) {
   const { slug } = await params;
   const detail = slug === PLACEHOLDER_SLUG ? null : await getCachedPostDetail(slug);
   if (!detail) notFound();

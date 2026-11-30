@@ -19,6 +19,7 @@ import { ButtonCompact } from "@/shared/components/button-compact";
 import { AlertDanger, Checkbox, FormLabel, FormMessage, Textarea, TextField } from "@/shared/components/form";
 import { SLUG_PATTERN, toSlug } from "@/shared/utils";
 import { createProjectAction, updateProjectAction } from "@/shared/_controllers/project/project.action";
+import { useSkillListQuery } from "@/shared/_controllers/skill";
 import { type GalleryItem, GalleryUploader } from "./gallery-uploader";
 
 // Figma 관리자 · 프로젝트 작성 / 수정. 본문 에디터는 이미지 기능을 숨기고, 이미지는 갤러리에서만 관리한다.
@@ -162,7 +163,9 @@ type ProjectDraft = {
 export function ProjectForm({ project }: { project?: ProjectEditView }) {
   const draftKey = project ? `project:${project.projectId}` : "project:new";
   const { ready, draft } = useStoredDraft<ProjectDraft>(draftKey);
-  if (!ready) return <AdminLoading />;
+  // 기술 목록까지 받은 뒤 폼을 한 번에 보여 준다(기술 선택칸은 같은 쿼리를 캐시에서 바로 읽는다).
+  const skills = useSkillListQuery();
+  if (!ready || skills.isPending) return <AdminLoading />;
   return <ProjectFormBody project={project} draftKey={draftKey} draft={draft} />;
 }
 
