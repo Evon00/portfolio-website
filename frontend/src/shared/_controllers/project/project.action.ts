@@ -3,7 +3,7 @@
 import { withAdminAction } from "@/shared/libs/auth/guard";
 import { createProject, deleteProject, updateProject, updateProjectPriority } from "./project.service";
 
-// 어드민 프로젝트 저장·삭제·순서. 성공하면 공개 페이지 캐시(project-<id>, projects)를 비운다(설계 문서 6절).
+// 어드민 프로젝트 저장·삭제·순서. 공개 화면은 요청마다 Spring에서 받으므로 저장하면 바로 반영된다.
 // 갤러리 이미지는 저장 요청에 함께 보낸다. 화면은 FormData(data: JSON 문자열, files: 새 이미지들)로 보내고,
 // 여기서 Spring multipart(data 파트 application/json + files 파트)로 바꾼다. projectMedias의 fileIndex가 files 순서다.
 

@@ -37,7 +37,7 @@ export async function increasePostViewAction(postId: number): Promise<ApiResult<
   }
 }
 
-// 어드민 게시글 저장·삭제. 성공하면 공개 페이지 캐시(post-<id>, posts)를 비운다(설계 문서 6절).
+// 어드민 게시글 저장·삭제. 공개 화면은 요청마다 Spring에서 받으므로 저장하면 바로 반영된다.
 
 /**
  * 본문 이미지 업로드. 화면은 브라우저에서 변환한 이미지를 FormData(`image`)로 보내고, 여기서 Spring multipart(`file`)로 바꾼다.

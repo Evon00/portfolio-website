@@ -5,7 +5,7 @@ import { Pagination } from "@/shared/components/pagination";
 import type { ProjectCardView } from "@/shared/_controllers/project";
 import { ProjectGridCard } from "./project-grid-card";
 
-// 프로젝트 목록: 캐시된 전체 목록을 받아 브라우저에서 페이지를 나눈다(설계 문서 6절). 한 페이지 6개.
+// 프로젝트 목록: 전체 목록을 받아 브라우저에서 페이지를 나눈다(설계 문서 6절). 한 페이지 6개.
 // Figma: 1280 이상 3열(352 · 간격 32), 768 이상 2열, 그 아래 1열. 행 간격 56.
 const PAGE_SIZE = 6;
 const DEFAULTS = { page: "1" };

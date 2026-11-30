@@ -14,7 +14,7 @@ import { SearchScopeChips } from "./search-scope-chips";
 import { SortToggle } from "./sort-toggle";
 
 // 블로그 목록: 검색·정렬·페이지는 Spring이 한다. 첫 화면(기본 조건)은 서버가 그린 initial을 쓰고,
-// 조건을 바꾸면 공개 Route Handler(/api/posts, 조건별 캐시)에서 그 쪽을 받아 온다. 받는 동안은 앞 화면을 그대로 둔다.
+// 조건을 바꾸면 공개 Route Handler(/api/posts)에서 그 쪽을 받아 온다. 받는 동안은 앞 화면을 그대로 둔다.
 // "내용" 검색은 본문에서 찾는다. 한 페이지 5개.
 // 768 미만: 검색바 아래 검색 조건 칩, 글 수와 정렬은 그 아래 한 줄 (Figma 블로그 목록 · 375).
 const DEFAULTS = { q: "", scope: "title", sort: "latest", page: "1" };

@@ -11,7 +11,7 @@ import { cn } from "@/shared/utils";
 import { HeroSection } from "@/app/(public)/_components/hero-section";
 import { SectionError } from "@/app/(public)/_components/section-error";
 
-// 메인: 히어로 · 주요 프로젝트 캐러셀 · 블로그. 모든 데이터가 캐시되어 정적으로 만들어진다(설계 문서 6절).
+// 메인: 히어로 · 주요 프로젝트 캐러셀 · 블로그. 요청마다 Spring에서 받아 그린다(설계 문서 6절).
 export default async function HomePage() {
   const profile = await getProfile();
   return (

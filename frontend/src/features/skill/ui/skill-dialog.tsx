@@ -51,11 +51,13 @@ function SkillForm({ skill, onClose }: Omit<SkillDialogProps, "open">) {
 
   const save = useMutation({
     mutationFn: async () => {
+      // 수정은 바뀐 항목만 넣는다(Spring PATCH). 바뀐 게 없으면 요청하지 않는다.
       const form = new FormData();
-      form.set("name", name.trim());
-      form.set("category", category);
+      if (!skill || name.trim() !== skill.name) form.set("name", name.trim());
+      if (!skill || category !== skill.category) form.set("category", category);
       if (icon?.file) form.set("icon", icon.file);
       if (skill?.iconUrl && !icon) form.set("deleteIcon", "true");
+      if (skill && [...form.keys()].length === 0) return null;
       return unwrapApiResult(await (skill ? updateSkillAction(skill.skillId, form) : createSkillAction(form)));
     },
     onSuccess: async () => {

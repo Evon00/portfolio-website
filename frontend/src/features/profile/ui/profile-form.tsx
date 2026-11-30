@@ -21,7 +21,7 @@ import { type ProfileView, useProfileQuery } from "@/shared/_controllers/profile
 import { useSkillListQuery } from "@/shared/_controllers/skill";
 import { CoreSkillEditor } from "./core-skill-editor";
 
-// Figma 관리자 · 프로필. 저장하면 메인 히어로·푸터(profile 태그)를 다시 만든다.
+// Figma 관리자 · 프로필. 저장하면 메인 히어로·푸터에 바로 반영된다.
 // 저장은 Spring PATCH 방식이다: 불러온 값과 비교해 바뀐 필드만 보내고, 바뀐 게 없으면 요청하지 않는다.
 export function ProfileEditor() {
   const { data, isPending, isError, refetch } = useProfileQuery();
