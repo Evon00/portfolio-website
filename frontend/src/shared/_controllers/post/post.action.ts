@@ -4,24 +4,10 @@ import { headers } from "next/headers";
 import type { CreatePostRequestDto, UpdatePostRequestDto } from "@/shared/_generated";
 import { type ApiResult, apiFailure, apiSuccess } from "@/shared/libs/api";
 import { toMultipartBody } from "@/shared/libs/api/client";
+import { visitorIp } from "@/shared/libs/api/visitor";
 import { withAdminAction } from "@/shared/libs/auth/guard";
 import { createPost, deletePost, increasePostView, updatePost, uploadPostImage } from "./post.service";
 import type { PostMediaView } from "./post.types";
-
-/**
- * 방문자 IP. 운영에서는 nginx가 넣는 X-Real-IP를 쓰고, 없으면 X-Forwarded-For의 마지막 값(바로 앞 프록시가 붙인 값)을 쓴다.
- * 앞쪽 값은 방문자가 마음대로 넣을 수 있어 쓰지 않는다.
- */
-function visitorIp(requestHeaders: Headers) {
-  const realIp = requestHeaders.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
-  const forwarded = requestHeaders
-    .get("x-forwarded-for")
-    ?.split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-  return forwarded?.at(-1) ?? null;
-}
 
 // 공개 서버 액션: 조회수 증가. 캐시하지 않는다.
 // 반복 증가 제한(같은 IP 24시간 1회)은 Spring이 한다. 화면은 열 때마다 부르고, 응답의 현재 조회수를 보여 준다.

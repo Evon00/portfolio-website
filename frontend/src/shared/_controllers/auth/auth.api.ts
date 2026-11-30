@@ -1,6 +1,7 @@
 import "server-only";
 
 import { ApiError, toApiErrorBody } from "@/shared/libs/api/error";
+import { currentForwardedFor, forwardedFor } from "@/shared/libs/api/visitor";
 
 // 관리자 인증 API (Spring /api/auth/*). data-source.server.ts가 이 파일을 고른다.
 // 생성기 결과가 아니라 직접 쓴 파일이다. Spring이 refresh 토큰을 본문이 아닌 Set-Cookie 헤더로 주므로,
@@ -11,7 +12,8 @@ const SPRING_REFRESH_COOKIE = "refreshToken";
 
 export type AuthTokens = { accessToken: string; refreshToken: string };
 
-async function postAuth(path: string, init: { body?: object; refreshToken?: string }) {
+/** requestHeaders: proxy처럼 요청 헤더를 직접 넘기는 곳에서 쓴다. 없으면 지금 처리 중인 요청에서 방문자 IP를 읽는다. */
+async function postAuth(path: string, init: { body?: object; refreshToken?: string; requestHeaders?: Headers }) {
   const baseUrl = process.env.API_BASE_URL;
   if (!baseUrl) throw new ApiError({ message: "API_BASE_URL이 설정되지 않았어요." });
 
@@ -20,6 +22,7 @@ async function postAuth(path: string, init: { body?: object; refreshToken?: stri
     headers: {
       ...(init.body ? { "Content-Type": "application/json" } : {}),
       ...(init.refreshToken ? { Cookie: `${SPRING_REFRESH_COOKIE}=${init.refreshToken}` } : {}),
+      ...(init.requestHeaders ? forwardedFor(init.requestHeaders) : await currentForwardedFor()),
     },
     body: init.body ? JSON.stringify(init.body) : undefined,
     cache: "no-store",
@@ -29,7 +32,11 @@ async function postAuth(path: string, init: { body?: object; refreshToken?: stri
 
   if (!response.ok) {
     const errorBody = toApiErrorBody(body);
-    throw new ApiError({ status: response.status, message: errorBody?.message ?? response.statusText, data: errorBody });
+    throw new ApiError({
+      status: response.status,
+      message: errorBody?.message ?? response.statusText,
+      data: errorBody,
+    });
   }
   return { response, body };
 }
@@ -58,8 +65,8 @@ export async function signIn(input: { username: string; password: string }): Pro
 }
 
 /** refresh 토큰으로 새 access · refresh를 받는다. Spring은 refresh를 바꿔 주므로(rotation) 예전 refresh는 다시 쓸 수 없다. */
-export async function refreshTokens(refreshToken: string): Promise<AuthTokens> {
-  const { response, body } = await postAuth("/api/auth/refresh", { refreshToken });
+export async function refreshTokens(refreshToken: string, requestHeaders?: Headers): Promise<AuthTokens> {
+  const { response, body } = await postAuth("/api/auth/refresh", { refreshToken, requestHeaders });
   return toAuthTokens(response, body);
 }
 

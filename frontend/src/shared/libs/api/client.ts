@@ -2,11 +2,13 @@ import "server-only";
 
 import { getAccessToken } from "@/shared/libs/auth/auth";
 import { ApiError, toApiErrorBody } from "./error";
+import { currentForwardedFor } from "./visitor";
 
 // 이 API 클라이언트의 규칙:
 // - 브라우저는 Spring을 직접 부르지 않으므로 서버 전용(server-only)이고, 주소는 API_BASE_URL 하나만 쓴다.
 // - 401을 ApiError(status 401)로 만드는 곳이 여기 한 곳이다(설계 문서 3절).
 // - 설정은 두 가지: 공개용(publicApiClient, 인증 없음)과 어드민용(adminApiClient, 쿠키 토큰).
+// - 모든 요청에 방문자 IP(X-Forwarded-For)를 붙인다(visitor.ts).
 const DEFAULT_API_TIMEOUT_MS = 15_000;
 
 type JsonObject = object;
@@ -110,6 +112,7 @@ function createApiClient(getAuthHeaders?: () => Promise<Record<string, string>>)
         body: shouldJsonStringify ? JSON.stringify(body) : body,
         headers: {
           ...(shouldJsonStringify ? { "Content-Type": "application/json" } : {}),
+          ...(await currentForwardedFor()),
           ...(await getAuthHeaders?.()),
           ...headers,
         },

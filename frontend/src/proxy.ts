@@ -28,10 +28,10 @@ const REFRESH_SHARE_MS = 10_000;
 // 같은 refresh로 온 재발급은 Spring을 한 번만 부르고 결과를 나눠 쓴다(서버 한 대 기준, 메모리 보관).
 const pendingRefresh = new Map<string, Promise<AuthTokens>>();
 
-function refreshOnce(refreshToken: string) {
+function refreshOnce(refreshToken: string, requestHeaders: Headers) {
   let pending = pendingRefresh.get(refreshToken);
   if (!pending) {
-    pending = refreshTokens(refreshToken);
+    pending = refreshTokens(refreshToken, requestHeaders);
     pendingRefresh.set(refreshToken, pending);
     setTimeout(() => pendingRefresh.delete(refreshToken), REFRESH_SHARE_MS);
   }
@@ -46,7 +46,7 @@ async function resolveSession(request: NextRequest): Promise<{ loggedIn: boolean
     return { loggedIn: true, tokens: null };
   }
   try {
-    return { loggedIn: true, tokens: await refreshOnce(refreshToken) };
+    return { loggedIn: true, tokens: await refreshOnce(refreshToken, request.headers) };
   } catch {
     return { loggedIn: false, tokens: null };
   }
