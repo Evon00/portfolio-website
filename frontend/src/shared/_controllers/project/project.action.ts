@@ -1,5 +1,6 @@
 "use server";
 
+import { toMultipartBody } from "@/shared/libs/api/client";
 import { withAdminAction } from "@/shared/libs/auth/guard";
 import { createProject, deleteProject, updateProject, updateProjectPriority } from "./project.service";
 
@@ -8,28 +9,17 @@ import { createProject, deleteProject, updateProject, updateProjectPriority } fr
 // 여기서 Spring multipart(data 파트 application/json + files 파트)로 바꾼다. projectMedias의 fileIndex가 files 순서다.
 
 function toSpringMultipart(form: FormData) {
-  const body = new FormData();
-  body.append("data", new Blob([String(form.get("data") ?? "{}")], { type: "application/json" }));
-  for (const file of form.getAll("files")) {
-    if (file instanceof Blob && file.size > 0) body.append("files", file);
-  }
-  return body;
+  return toMultipartBody(JSON.parse(String(form.get("data") ?? "{}")) as object, { files: form.getAll("files") });
 }
 
 /** form: data(CreateProjectRequestDto JSON) + files */
 export async function createProjectAction(form: FormData) {
-  return withAdminAction(async () => {
-    const project = await createProject(toSpringMultipart(form));
-    return project;
-  });
+  return withAdminAction(() => createProject(toSpringMultipart(form)));
 }
 
 /** form: data(UpdateProjectRequestDto JSON, 바뀐 필드만) + files(새 이미지만) */
 export async function updateProjectAction(projectId: number, form: FormData) {
-  return withAdminAction(async () => {
-    const project = await updateProject({ projectId }, toSpringMultipart(form));
-    return project;
-  });
+  return withAdminAction(() => updateProject({ projectId }, toSpringMultipart(form)));
 }
 
 export async function deleteProjectAction(projectId: number) {

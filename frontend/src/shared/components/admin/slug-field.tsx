@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { adminFetch } from "@/shared/libs/api";
-
-import { SLUG_PATTERN } from "@/shared/utils";
+import { adminFetch, isApiError } from "@/shared/libs/api";
+import { SLUG_PATTERN, toSlug } from "@/shared/utils";
 import { Button } from "@/shared/components/button";
 import { FormLabel, FormMessage, TextField } from "@/shared/components/form";
 
@@ -22,10 +21,30 @@ type SlugFieldProps = {
 };
 
 export async function checkSlug(type: "post" | "project", slug: string) {
-  const { available } = await adminFetch<{ available: boolean }>(
-    `/api/admin/slug-check?type=${type}&slug=${encodeURIComponent(slug)}`,
-  );
+  const { available } = await adminFetch<{ available: boolean }>("/api/admin/slug-check", { query: { type, slug } });
   return available;
+}
+
+/** 제목을 바꾼다. 슬러그를 직접 고친 적이 없으면 슬러그도 제목에서 다시 만든다. */
+export function withTitle<T extends { title: string; slug: string; slugTouched: boolean }>(form: T, title: string): T {
+  return { ...form, title, slug: form.slugTouched ? form.slug : toSlug(title) };
+}
+
+/**
+ * 등록 직전 확인. 중복 확인을 누르지 않았으면 여기서 한 번 확인하고, 쓸 수 있으면 true다.
+ * 401이면 만료 오버레이가 열리므로 "사용 중"으로 표시하지 않고 처음 상태로 둔다.
+ */
+export async function confirmSlug(
+  type: "post" | "project",
+  slug: string,
+  onStatusChange: (status: SlugStatus) => void,
+) {
+  onStatusChange("checking");
+  const available = await checkSlug(type, slug).catch((error: unknown) =>
+    isApiError(error) && error.status === 401 ? null : false,
+  );
+  onStatusChange(available === null ? "idle" : available ? "available" : "taken");
+  return available === true;
 }
 
 export function SlugField(props: SlugFieldProps) {

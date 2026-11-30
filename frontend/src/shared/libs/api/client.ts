@@ -72,15 +72,25 @@ function unwrapSuccessBody(body: unknown): unknown {
   return body;
 }
 
+type FilePart = FormDataEntryValue | null | undefined;
+
+/** 화면이 보낸 FormData 값이 비어 있지 않은 파일이면 그 파일, 아니면 null */
+export function toFile(value: FilePart) {
+  return value instanceof Blob && value.size > 0 ? value : null;
+}
+
 /**
  * Spring multipart 요청 본문을 만든다. JSON은 `data` 파트(`@RequestPart data`, application/json),
- * 파일은 파트 이름별로 붙인다(없거나 빈 파일은 붙이지 않는다). 결과를 apiClient의 body로 넘긴다.
+ * 파일은 파트 이름별로 붙인다(같은 이름 여러 개는 배열로, 없거나 빈 파일은 붙이지 않는다). data가 없으면 파일만 보낸다.
+ * 결과를 apiClient의 body로 넘긴다.
  */
-export function toMultipartBody(data: object, files: Record<string, Blob | null | undefined> = {}) {
+export function toMultipartBody(data: object | null, files: Record<string, FilePart | FilePart[]> = {}) {
   const body = new FormData();
-  body.append("data", new Blob([JSON.stringify(data)], { type: "application/json" }));
-  for (const [name, file] of Object.entries(files)) {
-    if (file && file.size > 0) body.append(name, file);
+  if (data) body.append("data", new Blob([JSON.stringify(data)], { type: "application/json" }));
+  for (const [name, value] of Object.entries(files)) {
+    for (const file of (Array.isArray(value) ? value : [value]).map(toFile)) {
+      if (file) body.append(name, file);
+    }
   }
   return body;
 }
@@ -120,7 +130,7 @@ function createApiClient(getAuthHeaders?: () => Promise<Record<string, string>>)
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         throw new ApiError({
-          message: `Request timed out after ${timeoutMs} ms`,
+          message: "서버 응답이 늦어요. 잠시 후 다시 시도해 주세요.",
         });
       }
 

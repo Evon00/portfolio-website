@@ -11,14 +11,13 @@ import type { UpdatePostRequestDto } from "@/shared/_generated";
 import type { PostEditView, PostMediaView } from "@/shared/_controllers/post";
 import { prepareImage } from "@/shared/libs/upload/upload-image";
 import { EditorPlaceholder } from "@/shared/components/admin/editor-placeholder";
-import { AdminPageHeader } from "@/shared/components/admin/page-header";
+import { EditorHeader } from "@/shared/components/admin/editor-header";
 import { AdminPanel } from "@/shared/components/admin/panel";
 import { AdminLoading } from "@/shared/components/admin/state";
-import { checkSlug, SlugField, type SlugStatus } from "@/shared/components/admin/slug-field";
-import { Button } from "@/shared/components/button";
-import { ButtonCompact } from "@/shared/components/button-compact";
-import { AlertDanger, FormLabel, FormMessage, Textarea, TextField } from "@/shared/components/form";
-import { SLUG_PATTERN, toSlug } from "@/shared/utils";
+import { confirmSlug, SlugField, type SlugStatus, withTitle } from "@/shared/components/admin/slug-field";
+import { FormField, FormMessage, Textarea, TextField } from "@/shared/components/form";
+import { useFieldErrors } from "@/shared/hooks";
+import { checkContentFields } from "@/shared/utils";
 import { createPostAction, updatePostAction, uploadPostImageAction } from "@/shared/_controllers/post/post.action";
 import { useSkillListQuery } from "@/shared/_controllers/skill";
 
@@ -31,19 +30,13 @@ const MarkdownEditor = dynamic(() => import("@/shared/components/markdown-editor
   loading: () => <EditorPlaceholder />,
 });
 
-type Errors = Partial<Record<"title" | "slug" | "summary" | "skills" | "content", string>>;
+type Field = "title" | "slug" | "summary" | "skills" | "content";
 // 입력 칸 → 그 칸의 오류 문구
-const FIELD_ERROR: Partial<Record<keyof PostDraft, keyof Errors>> = {
+const FIELD_ERROR: Partial<Record<keyof PostDraft, Field>> = {
   summary: "summary",
   skillIds: "skills",
   content: "content",
 };
-
-function omit<T extends object>(source: T, keys: (keyof T)[]): T {
-  const next = { ...source };
-  for (const key of keys) delete next[key];
-  return next;
-}
 
 type PostFormProps = { post?: PostEditView };
 
@@ -112,10 +105,7 @@ function PostFormBody(props: PostFormProps & { draftKey: string; draft: PostDraf
   }));
   const { title, slug, slugTouched, summary, skillIds, content } = form;
   const [slugStatus, setSlugStatus] = useState<SlugStatus>(isEdit ? "available" : "idle");
-  const [errors, setErrors] = useState<Errors>({});
-  // 등록할 때 생긴 오류 문구는 그 칸을 고치면 지운다(다시 등록할 때 새로 검사한다).
-  const clearErrors = (keys: (keyof Errors)[]) =>
-    setErrors((current) => (keys.some((key) => current[key]) ? omit(current, keys) : current));
+  const { errors, setErrors, clearErrors } = useFieldErrors<Field>();
   const setField = <K extends keyof PostDraft>(key: K, value: PostDraft[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
     const errorKey = FIELD_ERROR[key];
@@ -165,30 +155,10 @@ function PostFormBody(props: PostFormProps & { draftKey: string; draft: PostDraf
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const next: Errors = {};
-    if (!title.trim()) next.title = "제목을 입력해 주세요.";
-    else if (title.trim().length > 100) next.title = "제목은 100자까지 쓸 수 있어요.";
-    if (!slug) next.slug = "슬러그를 입력해 주세요.";
-    else if (!SLUG_PATTERN.test(slug)) next.slug = "영문 소문자, 숫자, 하이픈(-)만 쓸 수 있어요.";
-    if (!summary.trim()) next.summary = "요약을 입력해 주세요.";
-    else if (summary.trim().length > 200) next.summary = "요약은 200자까지 쓸 수 있어요.";
-    if (skillIds.length === 0) next.skills = "기술 스택을 하나 이상 골라 주세요.";
-    else if (skillIds.length > 20) next.skills = "기술 스택은 20개까지 고를 수 있어요.";
-    if (!content.trim()) next.content = "본문을 입력해 주세요.";
+    const next = checkContentFields(form);
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-
-    // 중복 확인을 누르지 않았으면 등록할 때 한 번 확인한다.
-    if (!isEdit && slugStatus !== "available") {
-      setSlugStatus("checking");
-      // 401이면 만료 오버레이가 열리므로 "사용 중"으로 표시하지 않는다.
-      const available = await checkSlug("post", slug).catch((error) =>
-        isApiError(error) && error.status === 401 ? null : false,
-      );
-      if (available === null) return setSlugStatus("idle");
-      setSlugStatus(available ? "available" : "taken");
-      if (!available) return;
-    }
+    if (!isEdit && slugStatus !== "available" && !(await confirmSlug("post", slug, setSlugStatus))) return;
     save.mutate({
       title: title.trim(),
       slug,
@@ -201,32 +171,17 @@ function PostFormBody(props: PostFormProps & { draftKey: string; draft: PostDraf
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-      <AdminPageHeader
-        title={isEdit ? "게시글 수정" : "새 게시글"}
-        back={{ href: "/admin/posts", label: "게시글 목록" }}
-        actions={
-          <>
-            <ButtonCompact href="/admin/posts" className="h-11 px-4">
-              취소
-            </ButtonCompact>
-            <Button type="submit" size="M" disabled={save.isPending || slugStatus === "checking"}>
-              {isEdit ? "저장하기" : "등록하기"}
-            </Button>
-          </>
-        }
+      <EditorHeader
+        noun="게시글"
+        isEdit={isEdit}
+        listHref="/admin/posts"
+        saving={save.isPending || slugStatus === "checking"}
+        restored={Boolean(draft) && !save.isSuccess}
+        error={save.error}
       />
-      {draft && !save.isSuccess && (
-        <FormMessage status="success">로그인이 끊기기 전에 쓰던 내용을 복원했어요.</FormMessage>
-      )}
-      {save.error && !(isApiError(save.error) && [401, 409].includes(save.error.status ?? 0)) && (
-        <AlertDanger>{save.error.message}</AlertDanger>
-      )}
 
       <AdminPanel className="flex flex-col gap-[22px]">
-        <div className="flex flex-col gap-2">
-          <FormLabel htmlFor="post-title" required>
-            제목
-          </FormLabel>
+        <FormField id="post-title" label="제목" required error={errors.title}>
           <TextField
             id="post-title"
             value={title}
@@ -234,17 +189,12 @@ function PostFormBody(props: PostFormProps & { draftKey: string; draft: PostDraf
             placeholder="게시글 제목"
             onChange={(event) => {
               const next = event.target.value;
-              setForm((current) => ({
-                ...current,
-                title: next,
-                slug: current.slugTouched ? current.slug : toSlug(next),
-              }));
+              setForm((current) => withTitle(current, next));
               clearErrors(slugTouched ? ["title"] : ["title", "slug"]);
               if (!slugTouched) setSlugStatus("idle");
             }}
           />
-          {errors.title && <FormMessage status="error">{errors.title}</FormMessage>}
-        </div>
+        </FormField>
         <SlugField
           type="post"
           value={slug}
@@ -257,10 +207,7 @@ function PostFormBody(props: PostFormProps & { draftKey: string; draft: PostDraf
           locked={isEdit}
           error={errors.slug}
         />
-        <div className="flex flex-col gap-2">
-          <FormLabel htmlFor="post-summary" required>
-            요약
-          </FormLabel>
+        <FormField id="post-summary" label="요약" required error={errors.summary}>
           <Textarea
             id="post-summary"
             value={summary}
@@ -269,8 +216,7 @@ function PostFormBody(props: PostFormProps & { draftKey: string; draft: PostDraf
             onChange={(event) => setField("summary", event.target.value)}
             className="min-h-[98px]"
           />
-          {errors.summary && <FormMessage status="error">{errors.summary}</FormMessage>}
-        </div>
+        </FormField>
       </AdminPanel>
 
       <SkillPicker value={skillIds} onChange={(ids) => setField("skillIds", ids)} error={errors.skills} />

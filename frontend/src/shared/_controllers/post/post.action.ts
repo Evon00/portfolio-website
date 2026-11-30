@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import type { CreatePostRequestDto, UpdatePostRequestDto } from "@/shared/_generated";
 import { type ApiResult, apiFailure, apiSuccess } from "@/shared/libs/api";
+import { toMultipartBody } from "@/shared/libs/api/client";
 import { withAdminAction } from "@/shared/libs/auth/guard";
 import { createPost, deletePost, increasePostView, updatePost, uploadPostImage } from "./post.service";
 import type { PostMediaView } from "./post.types";
@@ -45,27 +46,18 @@ export async function increasePostViewAction(postId: number): Promise<ApiResult<
  */
 export async function uploadPostImageAction(form: FormData) {
   return withAdminAction(async (): Promise<PostMediaView> => {
-    const image = form.get("image");
-    const body = new FormData();
-    if (image instanceof Blob && image.size > 0) body.append("file", image);
-    const uploaded = await uploadPostImage(body);
+    const uploaded = await uploadPostImage(toMultipartBody(null, { file: form.get("image") }));
     return { id: uploaded.postMediaId, url: uploaded.postMediaUrl };
   });
 }
 
 export async function createPostAction(request: CreatePostRequestDto) {
-  return withAdminAction(async () => {
-    const post = await createPost(request);
-    return post;
-  });
+  return withAdminAction(() => createPost(request));
 }
 
 /** 바뀐 필드만 담아 보낸다(Spring PATCH). */
 export async function updatePostAction(postId: number, changes: UpdatePostRequestDto) {
-  return withAdminAction(async () => {
-    const post = await updatePost({ postId }, changes);
-    return post;
-  });
+  return withAdminAction(() => updatePost({ postId }, changes));
 }
 
 export async function deletePostAction(postId: number) {

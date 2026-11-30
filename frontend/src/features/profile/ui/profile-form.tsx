@@ -1,15 +1,16 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { prepareImage } from "@/shared/libs/upload/upload-image";
 import { adminQueryKeys, unwrapApiResult } from "@/shared/libs/api";
 import { AdminPageHeader } from "@/shared/components/admin/page-header";
 import { AdminPanel, PanelHeader } from "@/shared/components/admin/panel";
 import { AdminLoadError, AdminLoading } from "@/shared/components/admin/state";
 import { Button } from "@/shared/components/button";
-import { AlertDanger, FormLabel, FormMessage, Textarea, TextField } from "@/shared/components/form";
+import { AlertDanger, FormField, FormMessage, Textarea, TextField } from "@/shared/components/form";
 import { PaperAsset } from "@/shared/components/paper/paper-asset";
+import { isEmail, isHttpsUrl, LIMIT } from "@/shared/utils";
 import {
   deleteProfileImageAction,
   type ProfileChanges,
@@ -49,10 +50,6 @@ export function ProfileEditor() {
 type Errors = Partial<Record<"name" | "intro" | "githubUrl" | "email", string>>;
 // GitHub · 이메일은 입력칸이라 빈 값을 ""로 다룬다(비우고 저장하면 Spring에 ""를 보내 값을 지운다).
 type ProfileFormValues = Omit<ProfileView, "githubUrl" | "email"> & { githubUrl: string; email: string };
-
-// Spring 검증과 같은 한도
-const MAX_LENGTH = { name: 10, intro: 200, githubUrl: 300, email: 300 } as const;
-const MAX_CORE_SKILLS = 20;
 
 /** 불러온 프로필과 비교해 바뀐 필드만 모은다(Spring PATCH: 보내지 않은 필드는 기존 값 유지). */
 function toProfileChanges(profile: ProfileView, values: ProfileFormValues): ProfileChanges {
@@ -95,8 +92,8 @@ function ProfileForm({ profile }: { profile: ProfileView }) {
       const skillsChanged = skillIds.join() !== profile.coreSkills.map((skill) => skill.skillId).join();
       const profileChanged = Object.keys(changes).length > 0;
       if (!profileChanged && !skillsChanged) return false;
-      if (skillIds.length > MAX_CORE_SKILLS) {
-        throw new Error(`핵심 기술 스택은 ${MAX_CORE_SKILLS}개까지 고를 수 있어요.`);
+      if (skillIds.length > LIMIT.skills) {
+        throw new Error(`핵심 기술 스택은 ${LIMIT.skills}개까지 고를 수 있어요.`);
       }
       const update = (patch: Partial<ProfileView>) =>
         queryClient.setQueryData<ProfileView>(adminQueryKeys.profile.all, (current) =>
@@ -130,15 +127,14 @@ function ProfileForm({ profile }: { profile: ProfileView }) {
     event.preventDefault();
     const next: Errors = {};
     if (!name.trim()) next.name = "이름을 입력해 주세요.";
-    else if (name.trim().length > MAX_LENGTH.name) next.name = `이름은 ${MAX_LENGTH.name}자까지 쓸 수 있어요.`;
+    else if (name.trim().length > LIMIT.profileName) next.name = `이름은 ${LIMIT.profileName}자까지 쓸 수 있어요.`;
     if (!intro.trim()) next.intro = "소개 문구를 입력해 주세요.";
-    else if (intro.trim().length > MAX_LENGTH.intro) next.intro = `소개 문구는 ${MAX_LENGTH.intro}자까지 쓸 수 있어요.`;
-    if (githubUrl.trim() && !/^https:\/\/\S+$/.test(githubUrl.trim()))
-      next.githubUrl = "https://로 시작하는 주소를 입력해 주세요.";
-    else if (githubUrl.trim().length > MAX_LENGTH.githubUrl)
-      next.githubUrl = `GitHub 주소는 ${MAX_LENGTH.githubUrl}자까지 쓸 수 있어요.`;
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "이메일 형식을 확인해 주세요.";
-    else if (email.trim().length > MAX_LENGTH.email) next.email = `이메일은 ${MAX_LENGTH.email}자까지 쓸 수 있어요.`;
+    else if (intro.trim().length > LIMIT.profileIntro)
+      next.intro = `소개 문구는 ${LIMIT.profileIntro}자까지 쓸 수 있어요.`;
+    if (githubUrl.trim() && !isHttpsUrl(githubUrl.trim())) next.githubUrl = "https://로 시작하는 주소를 입력해 주세요.";
+    else if (githubUrl.trim().length > LIMIT.url) next.githubUrl = `GitHub 주소는 ${LIMIT.url}자까지 쓸 수 있어요.`;
+    if (email.trim() && !isEmail(email.trim())) next.email = "이메일 형식을 확인해 주세요.";
+    else if (email.trim().length > LIMIT.email) next.email = `이메일은 ${LIMIT.email}자까지 쓸 수 있어요.`;
     setErrors(next);
     if (Object.keys(next).length === 0) save.mutate();
   }
@@ -206,15 +202,21 @@ function ProfileForm({ profile }: { profile: ProfileView }) {
               }}
             />
           </div>
-          <Field id="profile-name" label="이름" required help="메인 히어로의 큰 제목으로 보여요." error={errors.name}>
+          <FormField
+            id="profile-name"
+            label="이름"
+            required
+            help="메인 히어로의 큰 제목으로 보여요."
+            error={errors.name}
+          >
             <TextField
               id="profile-name"
               value={name}
               invalid={Boolean(errors.name)}
               onChange={(e) => setField("name", e.target.value)}
             />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             id="profile-intro"
             label="소개 문구"
             required
@@ -228,8 +230,8 @@ function ProfileForm({ profile }: { profile: ProfileView }) {
               onChange={(e) => setField("intro", e.target.value)}
               className="min-h-[92px]"
             />
-          </Field>
-          <Field id="profile-github" label="GitHub 주소" error={errors.githubUrl}>
+          </FormField>
+          <FormField id="profile-github" label="GitHub 주소" error={errors.githubUrl}>
             <TextField
               id="profile-github"
               type="url"
@@ -238,8 +240,8 @@ function ProfileForm({ profile }: { profile: ProfileView }) {
               placeholder="https://github.com/..."
               onChange={(e) => setField("githubUrl", e.target.value)}
             />
-          </Field>
-          <Field id="profile-email" label="이메일" error={errors.email}>
+          </FormField>
+          <FormField id="profile-email" label="이메일" error={errors.email}>
             <TextField
               id="profile-email"
               type="email"
@@ -248,29 +250,10 @@ function ProfileForm({ profile }: { profile: ProfileView }) {
               placeholder="hello@..."
               onChange={(e) => setField("email", e.target.value)}
             />
-          </Field>
+          </FormField>
         </AdminPanel>
         <CoreSkillEditor value={coreSkills} onChange={(skills) => setField("coreSkills", skills)} />
       </div>
     </form>
-  );
-}
-
-type FieldProps = { id: string; label: string; required?: boolean; help?: string; error?: string; children: ReactNode };
-
-function Field(props: FieldProps) {
-  const { id, label, required, help, error, children } = props;
-  return (
-    <div className="flex flex-col gap-2">
-      <FormLabel htmlFor={id} required={required}>
-        {label}
-      </FormLabel>
-      {children}
-      {error ? (
-        <FormMessage status="error">{error}</FormMessage>
-      ) : (
-        help && <FormMessage status="help">{help}</FormMessage>
-      )}
-    </div>
   );
 }

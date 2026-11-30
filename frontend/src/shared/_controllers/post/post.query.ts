@@ -8,15 +8,10 @@ import type { PostEditView, PostListFilters, PostPage, PostRowView } from "./pos
 
 /** 목록 한 쪽. 조건을 바꾸는 동안 이전 쪽을 그대로 보여 준다. */
 export function usePostListQuery(filters: PostListFilters) {
-  const query = new URLSearchParams({
-    q: filters.keyword,
-    scope: filters.scope,
-    sort: filters.sort,
-    page: String(filters.page),
-  });
+  const { keyword: q, scope, sort, page } = filters;
   return useQuery({
     queryKey: adminQueryKeys.posts.list(filters),
-    queryFn: () => adminFetch<PostPage<PostRowView>>(`/api/admin/posts?${query}`),
+    queryFn: () => adminFetch<PostPage<PostRowView>>("/api/admin/posts", { query: { q, scope, sort, page } }),
     placeholderData: keepPreviousData,
   });
 }

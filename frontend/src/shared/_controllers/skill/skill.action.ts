@@ -1,6 +1,6 @@
 "use server";
 
-import { toMultipartBody } from "@/shared/libs/api/client";
+import { toFile, toMultipartBody } from "@/shared/libs/api/client";
 import { withAdminAction } from "@/shared/libs/auth/guard";
 import { createSkill, deleteSkill, updateSkill } from "./skill.service";
 import { type SkillCategory, toSkillCategoryValue, toSkillView } from "./skill.types";
@@ -11,11 +11,10 @@ import { type SkillCategory, toSkillCategoryValue, toSkillView } from "./skill.t
 function readForm(form: FormData) {
   const name = form.get("name");
   const category = form.get("category");
-  const icon = form.get("icon");
   return {
     name: typeof name === "string" ? name.trim() : undefined,
     category: typeof category === "string" ? toSkillCategoryValue(category as SkillCategory) : undefined,
-    icon: icon instanceof Blob && icon.size > 0 ? icon : null,
+    icon: toFile(form.get("icon")),
     deleteIcon: form.get("deleteIcon") === "true",
   };
 }

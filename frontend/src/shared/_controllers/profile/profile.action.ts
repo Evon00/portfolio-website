@@ -1,6 +1,7 @@
 "use server";
 
 import type { UpdateProfileRequestDto } from "@/shared/_generated";
+import { toMultipartBody } from "@/shared/libs/api/client";
 import { withAdminAction } from "@/shared/libs/auth/guard";
 import { deleteProfileImage, updateProfile, updateProfileSkills, uploadProfileImage } from "./profile.service";
 import { type ProfileView, toCoreSkillView } from "./profile.types";
@@ -47,10 +48,7 @@ export async function updateProfileSkillsAction(skillIds: number[]) {
  */
 export async function uploadProfileImageAction(form: FormData) {
   return withAdminAction(async () => {
-    const image = form.get("image");
-    const body = new FormData();
-    if (image instanceof Blob && image.size > 0) body.append("file", image);
-    const saved = await uploadProfileImage(body);
+    const saved = await uploadProfileImage(toMultipartBody(null, { file: form.get("image") }));
     return saved.adminProfileUrl;
   });
 }
