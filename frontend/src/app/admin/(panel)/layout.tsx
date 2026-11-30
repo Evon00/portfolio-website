@@ -1,9 +1,9 @@
-import { getCachedProfile } from "@/shared/_controllers/profile/index.server";
+import { getProfile } from "@/shared/_controllers/profile/index.server";
 import { AdminSidebar } from "@/widgets/admin-sidebar/admin-sidebar";
 
 // 사이드바 + 본문. Figma 관리자 화면은 1920 데스크톱만 있다.
 export default async function AdminPanelLayout({ children }: LayoutProps<"/admin">) {
-  const profile = await getCachedProfile();
+  const profile = await getProfile();
   return (
     <div className="flex min-h-dvh min-w-[1024px]">
       <AdminSidebar name={profile.name} />

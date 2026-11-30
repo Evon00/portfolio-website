@@ -1,7 +1,7 @@
-import { getCachedLatestPosts } from "@/shared/_controllers/post/index.server";
+import { getLatestPosts } from "@/shared/_controllers/post/index.server";
 import { BlogCardFeatured, BlogCardItem } from "@/features/post/ui/blog-cards";
-import { getCachedProfile } from "@/shared/_controllers/profile/index.server";
-import { getCachedProjects } from "@/shared/_controllers/project/index.server";
+import { getProfile } from "@/shared/_controllers/profile/index.server";
+import { getProjects } from "@/shared/_controllers/project/index.server";
 import { FEATURED_PROJECT_COUNT } from "@/shared/_controllers/project";
 import { FeaturedProjectsCarousel } from "@/features/project/ui/featured-projects-carousel";
 import { Container } from "@/shared/components/container";
@@ -13,7 +13,7 @@ import { SectionError } from "@/app/(public)/_components/section-error";
 
 // 메인: 히어로 · 주요 프로젝트 캐러셀 · 블로그. 모든 데이터가 캐시되어 정적으로 만들어진다(설계 문서 6절).
 export default async function HomePage() {
-  const profile = await getCachedProfile();
+  const profile = await getProfile();
   return (
     <>
       <HeroSection profile={profile} />
@@ -31,7 +31,7 @@ async function FeaturedProjects() {
   let projects;
   try {
     // 메인 주요 프로젝트 = 노출 순서 상위 N개
-    projects = (await getCachedProjects()).slice(0, FEATURED_PROJECT_COUNT);
+    projects = (await getProjects()).slice(0, FEATURED_PROJECT_COUNT);
   } catch {
     return (
       <div className="flex flex-col gap-10">
@@ -46,7 +46,7 @@ async function FeaturedProjects() {
 async function LatestPosts() {
   let posts;
   try {
-    posts = await getCachedLatestPosts(4);
+    posts = await getLatestPosts(4);
   } catch {
     return (
       <div className="flex flex-col gap-10">

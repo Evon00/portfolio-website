@@ -3,7 +3,6 @@
 import { headers } from "next/headers";
 import type { CreatePostRequestDto, UpdatePostRequestDto } from "@/shared/_generated";
 import { type ApiResult, apiFailure, apiSuccess } from "@/shared/libs/api";
-import { invalidatePost } from "@/shared/libs/api/invalidate";
 import { withAdminAction } from "@/shared/libs/auth/guard";
 import { createPost, deletePost, increasePostView, updatePost, uploadPostImage } from "./post.service";
 import type { PostMediaView } from "./post.types";
@@ -57,7 +56,6 @@ export async function uploadPostImageAction(form: FormData) {
 export async function createPostAction(request: CreatePostRequestDto) {
   return withAdminAction(async () => {
     const post = await createPost(request);
-    invalidatePost(post.postId);
     return post;
   });
 }
@@ -66,7 +64,6 @@ export async function createPostAction(request: CreatePostRequestDto) {
 export async function updatePostAction(postId: number, changes: UpdatePostRequestDto) {
   return withAdminAction(async () => {
     const post = await updatePost({ postId }, changes);
-    invalidatePost(postId);
     return post;
   });
 }
@@ -74,7 +71,6 @@ export async function updatePostAction(postId: number, changes: UpdatePostReques
 export async function deletePostAction(postId: number) {
   return withAdminAction(async () => {
     await deletePost({ postId });
-    invalidatePost(postId);
     return null;
   });
 }

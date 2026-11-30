@@ -2,12 +2,12 @@ import "server-only";
 
 import { post, postView } from "@/shared/_controllers/data-source.server";
 
-// 게시글 데이터 접근 창구. 화면·캐시·액션은 이 함수들만 쓴다.
+// 게시글 데이터 접근 창구. 화면·액션은 이 함수들만 쓴다.
 
 /** 공개 목록(페이지·정렬·검색). GET /api/post */
 export const findAllPosts = post.findAllPosts;
 
-/** 공개 상세. GET /api/post/{postSlug} · 없으면 404(post.cached.ts가 null로 바꾼다) · 조회수는 올리지 않는다 */
+/** 공개 상세. GET /api/post/{postSlug} · 없으면 404(post.reader.ts가 null로 바꾼다) · 조회수는 올리지 않는다 */
 export const findPostBySlug = post.findPostBySlug;
 
 /** 조회수 증가(같은 IP는 24시간에 1회). POST /api/post/{postId}/view */

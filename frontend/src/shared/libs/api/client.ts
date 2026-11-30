@@ -131,10 +131,10 @@ function createApiClient(getAuthHeaders?: () => Promise<Record<string, string>>)
   };
 }
 
-/** 공개용: 인증 정보 없이 부른다. 쿠키를 읽지 않으므로 'use cache' 함수(<도메인>.cached.ts) 안에서 쓴다. */
+/** 공개용: 인증 정보 없이 부른다. 공개 화면 조회(<도메인>.reader.ts)가 쓴다. */
 export const publicApiClient = createApiClient();
 
-/** 어드민용: 세션 쿠키의 토큰을 Authorization에 싣는다. 요청마다 쿠키를 읽으므로 'use cache' 안에서는 쓰지 않는다. */
+/** 어드민용: 세션 쿠키의 토큰을 Authorization에 싣는다. */
 export const adminApiClient = createApiClient(async (): Promise<Record<string, string>> => {
   const token = await getAccessToken();
   return token ? { Authorization: `Bearer ${token}` } : {};

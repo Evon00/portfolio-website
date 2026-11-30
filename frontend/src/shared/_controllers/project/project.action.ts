@@ -1,6 +1,5 @@
 "use server";
 
-import { invalidateProject } from "@/shared/libs/api/invalidate";
 import { withAdminAction } from "@/shared/libs/auth/guard";
 import { createProject, deleteProject, updateProject, updateProjectPriority } from "./project.service";
 
@@ -21,7 +20,6 @@ function toSpringMultipart(form: FormData) {
 export async function createProjectAction(form: FormData) {
   return withAdminAction(async () => {
     const project = await createProject(toSpringMultipart(form));
-    invalidateProject(project.projectId);
     return project;
   });
 }
@@ -30,7 +28,6 @@ export async function createProjectAction(form: FormData) {
 export async function updateProjectAction(projectId: number, form: FormData) {
   return withAdminAction(async () => {
     const project = await updateProject({ projectId }, toSpringMultipart(form));
-    invalidateProject(projectId);
     return project;
   });
 }
@@ -38,23 +35,15 @@ export async function updateProjectAction(projectId: number, form: FormData) {
 export async function deleteProjectAction(projectId: number) {
   return withAdminAction(async () => {
     await deleteProject({ projectId });
-    invalidateProject(projectId);
     return null;
   });
 }
 
-/**
- * 노출 순서 저장. 이동(projectId → 위치)을 차례로 보낸다(project.types.ts의 toPriorityMoves).
- * 중간에 실패해도 앞의 이동은 이미 저장됐으므로 캐시는 항상 비운다. 순서는 목록과 메인 캐러셀에만 쓰여 projects 태그만 비운다.
- */
+/** 노출 순서 저장. 이동(projectId → 위치)을 차례로 보낸다(project.types.ts의 toPriorityMoves). */
 export async function updateProjectOrderAction(moves: { projectId: number; position: number }[]) {
   return withAdminAction(async () => {
-    try {
-      for (const { projectId, position } of moves) {
-        await updateProjectPriority({ projectId }, { projectPriority: position });
-      }
-    } finally {
-      invalidateProject();
+    for (const { projectId, position } of moves) {
+      await updateProjectPriority({ projectId }, { projectPriority: position });
     }
     return null;
   });

@@ -25,6 +25,9 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
+// 모든 화면을 요청마다 Spring에서 받아 그린다(Next에 데이터를 캐시하지 않는다. 설계 문서 6절).
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "유재혁.log",
   description: "백엔드 개발자 유재혁의 포트폴리오와 개발 블로그",

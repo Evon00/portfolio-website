@@ -3,7 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { REFRESH_COOKIE, SESSION_COOKIE, readTokenPayload, sessionCookieOptions } from "./session-token";
 
-// 관리자 세션 읽기·쓰기 (설계 문서 5절). 쿠키를 읽으므로 'use cache' 함수 안에서는 부르지 않는다.
+// 관리자 세션 읽기·쓰기 (설계 문서 5절).
 export type AdminSession = { role: "admin"; username: string; expiresAt: number };
 
 /** 로그인 상태는 refresh 토큰 기준이다. access가 만료돼도 refresh가 살아 있으면 proxy.ts가 재발급한다. */

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getCachedProjectDetail, getCachedProjects } from "@/shared/_controllers/project/index.server";
+import { getProjectDetail } from "@/shared/_controllers/project/index.server";
 import { formatPeriod } from "@/shared/_controllers/project";
 import { Gallery } from "@/features/project/ui/gallery";
 import { ArticleFooter } from "@/shared/components/back-button";
@@ -11,26 +11,16 @@ import { SkillChipMedium } from "@/shared/components/skill";
 import { StatusBadge } from "@/shared/components/status-badge";
 import { TextLink } from "@/shared/components/text-link";
 
-// 기존 프로젝트는 빌드 때 미리 만들고, 새 프로젝트는 첫 요청 때 만든 뒤 캐시한다(설계 문서 6절).
-const PLACEHOLDER_SLUG = "__placeholder__";
-
-export async function generateStaticParams() {
-  const projects = await getCachedProjects();
-  return projects.length > 0 ? projects.map((project) => ({ slug: project.slug })) : [{ slug: PLACEHOLDER_SLUG }];
-}
-
 export async function generateMetadata({ params }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const detail = await getCachedProjectDetail(slug);
+  const detail = await getProjectDetail(slug);
   if (!detail) return {};
   return { title: detail.project.title, description: detail.project.summary };
 }
 
-// 목록에 없던 새 slug는 앱 셸(loading.tsx의 스켈레톤)을 먼저 보내고 본문을 이어서 그린다(Partial Prefetching).
-// params는 loading.tsx가 만든 Suspense 안에서 읽는다(설계 문서 6절, Next 문서 incremental-static-regeneration-cache-components).
 export default async function ProjectDetailPage({ params }: PageProps<"/projects/[slug]">) {
   const { slug } = await params;
-  const detail = slug === PLACEHOLDER_SLUG ? null : await getCachedProjectDetail(slug);
+  const detail = await getProjectDetail(slug);
   if (!detail) notFound();
   const { project, html } = detail;
   const showGithub = project.githubUrl && !project.repoPrivate;

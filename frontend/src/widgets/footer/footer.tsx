@@ -1,4 +1,3 @@
-import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Icon, type IconName } from "@/shared/components/icon";
 import { PaperAsset } from "@/shared/components/paper/paper-asset";
@@ -98,9 +97,7 @@ function ContactRow(props: { icon: IconName; label: string; href: string; childr
   );
 }
 
-// 저작권 연도. Cache Components에서는 현재 시각을 캐시 안에서만 읽을 수 있다.
-async function CopyrightYear() {
-  "use cache";
-  cacheLife("days");
+// 저작권 연도
+function CopyrightYear() {
   return new Date().getFullYear();
 }

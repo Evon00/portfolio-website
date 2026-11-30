@@ -1,7 +1,6 @@
 "use server";
 
 import type { UpdateProfileRequestDto } from "@/shared/_generated";
-import { invalidateProfile } from "@/shared/libs/api/invalidate";
 import { withAdminAction } from "@/shared/libs/auth/guard";
 import { deleteProfileImage, updateProfile, updateProfileSkills, uploadProfileImage } from "./profile.service";
 import { type ProfileView, toCoreSkillView } from "./profile.types";
@@ -24,7 +23,6 @@ export async function updateProfileAction(changes: ProfileChanges) {
       adminEmail: changes.email,
     };
     const saved = await updateProfile(body);
-    invalidateProfile();
     return {
       name: saved.adminName,
       intro: saved.adminDescription,
@@ -39,7 +37,6 @@ export async function updateProfileAction(changes: ProfileChanges) {
 export async function updateProfileSkillsAction(skillIds: number[]) {
   return withAdminAction(async () => {
     const saved = await updateProfileSkills({ skillIds });
-    invalidateProfile();
     return saved.skills.map(toCoreSkillView);
   });
 }
@@ -54,7 +51,6 @@ export async function uploadProfileImageAction(form: FormData) {
     const body = new FormData();
     if (image instanceof Blob && image.size > 0) body.append("file", image);
     const saved = await uploadProfileImage(body);
-    invalidateProfile();
     return saved.adminProfileUrl;
   });
 }
@@ -63,7 +59,6 @@ export async function uploadProfileImageAction(form: FormData) {
 export async function deleteProfileImageAction() {
   return withAdminAction(async () => {
     await deleteProfileImage();
-    invalidateProfile();
     return null;
   });
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { getCachedLatestPosts, getCachedPostDetail } from "@/shared/_controllers/post/index.server";
+import { getPostDetail } from "@/shared/_controllers/post/index.server";
 import { ViewCount } from "@/features/post/ui/view-count";
 import { ArticleFooter } from "@/shared/components/back-button";
 import { Container } from "@/shared/components/container";
@@ -12,28 +12,16 @@ import { SkillTagList } from "@/shared/components/skill";
 import { TextLink } from "@/shared/components/text-link";
 import { ScrollTopLink } from "@/shared/components/scroll-top-link";
 
-// 기존 글은 빌드 때 미리 만들고, 새 글은 첫 요청 때 만든 뒤 캐시한다(설계 문서 6절).
-// Cache Components에서는 빈 배열이면 빌드 오류라, 글이 없을 때는 자리표시 slug 하나를 돌려주고 notFound로 처리한다.
-const PLACEHOLDER_SLUG = "__placeholder__";
-
-// 미리 만드는 글은 최신 50개(Spring 페이지 크기 상한)다. 그보다 오래된 글은 첫 요청 때 만든다.
-export async function generateStaticParams() {
-  const posts = await getCachedLatestPosts(50);
-  return posts.length > 0 ? posts.map((post) => ({ slug: post.slug })) : [{ slug: PLACEHOLDER_SLUG }];
-}
-
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const detail = await getCachedPostDetail(slug);
+  const detail = await getPostDetail(slug);
   if (!detail) return {};
   return { title: detail.post.title, description: detail.post.summary };
 }
 
-// 목록에 없던 새 slug는 앱 셸(loading.tsx의 스켈레톤)을 먼저 보내고 본문을 이어서 그린다(Partial Prefetching).
-// params는 loading.tsx가 만든 Suspense 안에서 읽는다(설계 문서 6절, Next 문서 incremental-static-regeneration-cache-components).
 export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">) {
   const { slug } = await params;
-  const detail = slug === PLACEHOLDER_SLUG ? null : await getCachedPostDetail(slug);
+  const detail = await getPostDetail(slug);
   if (!detail) notFound();
   const { post, html } = detail;
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getCachedProjects } from "@/shared/_controllers/project/index.server";
+import { getProjects } from "@/shared/_controllers/project/index.server";
 import { ProjectList } from "@/features/project/ui/project-list";
 import { Container } from "@/shared/components/container";
 import { ListHeading, TotalCount } from "@/shared/components/list-heading";
@@ -7,7 +7,7 @@ import { ListHeading, TotalCount } from "@/shared/components/list-heading";
 export const metadata: Metadata = { title: "프로젝트" };
 
 export default async function ProjectsPage() {
-  const projects = await getCachedProjects();
+  const projects = await getProjects();
   return (
     <>
       <Container className="pt-fluid-40-56">

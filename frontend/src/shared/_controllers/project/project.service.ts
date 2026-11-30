@@ -2,13 +2,13 @@ import "server-only";
 
 import { project } from "@/shared/_controllers/data-source.server";
 
-// 프로젝트 데이터 접근 창구. 화면·캐시·액션은 이 함수들만 쓴다.
+// 프로젝트 데이터 접근 창구. 화면·액션은 이 함수들만 쓴다.
 // 실제 구현은 data-source.server.ts가 고른다(project.api.ts).
 
 /** 공개 목록(페이지). 노출 순서(projectPriority)대로. GET /api/project */
 export const findAllProjects = project.findAllProjects;
 
-/** 공개 상세. GET /api/project/{projectSlug} · 없으면 404(project.cached.ts가 null로 바꾼다) */
+/** 공개 상세. GET /api/project/{projectSlug} · 없으면 404(project.reader.ts가 null로 바꾼다) */
 export const findProjectBySlug = project.findProjectBySlug;
 
 /** 어드민 목록(페이지). GET /api/admin/project */

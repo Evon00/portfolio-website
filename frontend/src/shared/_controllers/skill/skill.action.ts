@@ -1,7 +1,6 @@
 "use server";
 
 import { toMultipartBody } from "@/shared/libs/api/client";
-import { invalidateSkills } from "@/shared/libs/api/invalidate";
 import { withAdminAction } from "@/shared/libs/auth/guard";
 import { createSkill, deleteSkill, updateSkill } from "./skill.service";
 import { type SkillCategory, toSkillCategoryValue, toSkillView } from "./skill.types";
@@ -25,7 +24,6 @@ export async function createSkillAction(form: FormData) {
     const skill = await createSkill(
       toMultipartBody({ skillName: name, skillCategory: toSkillCategoryValue(category) }, { file: icon }),
     );
-    invalidateSkills();
     return toSkillView(skill);
   });
 }
@@ -40,7 +38,6 @@ export async function updateSkillAction(skillId: number, form: FormData) {
         { file: icon },
       ),
     );
-    invalidateSkills();
     return toSkillView(skill);
   });
 }
@@ -48,7 +45,6 @@ export async function updateSkillAction(skillId: number, form: FormData) {
 export async function deleteSkillAction(skillId: number) {
   return withAdminAction(async () => {
     await deleteSkill({ skillId });
-    invalidateSkills();
     return null;
   });
 }
