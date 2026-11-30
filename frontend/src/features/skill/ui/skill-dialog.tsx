@@ -168,7 +168,11 @@ function SkillForm({ skill, onClose }: Omit<SkillDialogProps, "open">) {
           value={name}
           invalid={Boolean(nameError)}
           placeholder="예: Spring Boot"
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            setNameError(null);
+            save.reset();
+          }}
         />
         {nameError && <FormMessage status="error">{nameError}</FormMessage>}
       </div>

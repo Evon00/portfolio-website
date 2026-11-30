@@ -32,6 +32,18 @@ const MarkdownEditor = dynamic(() => import("@/shared/components/markdown-editor
 });
 
 type Errors = Partial<Record<"title" | "slug" | "summary" | "skills" | "content", string>>;
+// 입력 칸 → 그 칸의 오류 문구
+const FIELD_ERROR: Partial<Record<keyof PostDraft, keyof Errors>> = {
+  summary: "summary",
+  skillIds: "skills",
+  content: "content",
+};
+
+function omit<T extends object>(source: T, keys: (keyof T)[]): T {
+  const next = { ...source };
+  for (const key of keys) delete next[key];
+  return next;
+}
 
 type PostFormProps = { post?: PostEditView };
 
@@ -101,8 +113,14 @@ function PostFormBody(props: PostFormProps & { draftKey: string; draft: PostDraf
   const { title, slug, slugTouched, summary, skillIds, content } = form;
   const [slugStatus, setSlugStatus] = useState<SlugStatus>(isEdit ? "available" : "idle");
   const [errors, setErrors] = useState<Errors>({});
-  const setField = <K extends keyof PostDraft>(key: K, value: PostDraft[K]) =>
+  // 등록할 때 생긴 오류 문구는 그 칸을 고치면 지운다(다시 등록할 때 새로 검사한다).
+  const clearErrors = (keys: (keyof Errors)[]) =>
+    setErrors((current) => (keys.some((key) => current[key]) ? omit(current, keys) : current));
+  const setField = <K extends keyof PostDraft>(key: K, value: PostDraft[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
+    const errorKey = FIELD_ERROR[key];
+    if (errorKey) clearErrors([errorKey]);
+  };
   useSaveDraftOnExpire<PostDraft>(draftKey, form);
 
   // 에디터가 이미지를 올릴 때 부른다. 브라우저에서 WebP로 바꾼 뒤 올리고, 받은 id를 기억한다.
@@ -221,6 +239,7 @@ function PostFormBody(props: PostFormProps & { draftKey: string; draft: PostDraf
                 title: next,
                 slug: current.slugTouched ? current.slug : toSlug(next),
               }));
+              clearErrors(slugTouched ? ["title"] : ["title", "slug"]);
               if (!slugTouched) setSlugStatus("idle");
             }}
           />
@@ -229,7 +248,10 @@ function PostFormBody(props: PostFormProps & { draftKey: string; draft: PostDraf
         <SlugField
           type="post"
           value={slug}
-          onChange={(value) => setForm((current) => ({ ...current, slug: value, slugTouched: true }))}
+          onChange={(value) => {
+            setForm((current) => ({ ...current, slug: value, slugTouched: true }));
+            clearErrors(["slug"]);
+          }}
           status={slugStatus}
           onStatusChange={setSlugStatus}
           locked={isEdit}

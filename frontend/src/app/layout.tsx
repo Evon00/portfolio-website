@@ -34,8 +34,13 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // data-scroll-behavior: 페이지를 옮길 때 Next가 부드러운 스크롤(globals.css)을 잠깐 꺼 새 화면 맨 위로 바로 간다.
   return (
-    <html lang="ko" className={`${jua.variable} ${plexSansKr.variable} ${plexMono.variable} h-full antialiased`}>
+    <html
+      lang="ko"
+      data-scroll-behavior="smooth"
+      className={`${jua.variable} ${plexSansKr.variable} ${plexMono.variable} h-full antialiased`}
+    >
       <body id="top" className="flex min-h-full flex-col">
         {children}
       </body>

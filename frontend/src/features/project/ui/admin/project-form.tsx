@@ -31,6 +31,25 @@ const MarkdownEditor = dynamic(() => import("@/shared/components/markdown-editor
 
 type Field = "title" | "slug" | "summary" | "startDate" | "endDate" | "githubUrl" | "demoUrl" | "skills" | "content";
 type Errors = Partial<Record<Field, string>>;
+// 입력 칸 → 그 칸의 오류 문구(체크박스는 함께 묶인 주소·날짜 칸의 문구)
+const FIELD_ERROR: Partial<Record<keyof ProjectDraft, Field>> = {
+  summary: "summary",
+  startDate: "startDate",
+  endDate: "endDate",
+  ongoing: "endDate",
+  githubUrl: "githubUrl",
+  repoPrivate: "githubUrl",
+  demoUrl: "demoUrl",
+  noSite: "demoUrl",
+  skillIds: "skills",
+  content: "content",
+};
+
+function omit<T extends object>(source: T, keys: (keyof T)[]): T {
+  const next = { ...source };
+  for (const key of keys) delete next[key];
+  return next;
+}
 
 const DATE_PATTERN = /^(\d{4})\.(\d{2})\.(\d{2})$/;
 
@@ -199,14 +218,20 @@ function ProjectFormBody(props: ProjectFormBodyProps) {
     form;
   const { skillIds, gallery, content } = form;
   const [slugStatus, setSlugStatus] = useState<SlugStatus>(isEdit ? "available" : "idle");
-  const setField = <K extends keyof ProjectDraft>(key: K, value: ProjectDraft[K]) =>
+  const [errors, setErrors] = useState<Errors>({});
+  // 등록할 때 생긴 오류 문구는 그 칸을 고치면 지운다(다시 등록할 때 새로 검사한다).
+  const clearErrors = (keys: Field[]) =>
+    setErrors((current) => (keys.some((key) => current[key]) ? omit(current, keys) : current));
+  const setField = <K extends keyof ProjectDraft>(key: K, value: ProjectDraft[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
+    const errorKey = FIELD_ERROR[key];
+    if (errorKey) clearErrors([errorKey]);
+  };
   // 갤러리는 이미지 변환이 끝날 때 이전 목록을 받아 고치므로(함수형 업데이트) 같은 모양으로 넘긴다.
   const setGallery: Dispatch<SetStateAction<GalleryItem[]>> = (next) =>
     setForm((current) => ({ ...current, gallery: typeof next === "function" ? next(current.gallery) : next }));
   // 새로 고른 이미지(파일)는 보관할 수 없어 빼고, 저장된 이미지만 보관한다.
   useSaveDraftOnExpire<ProjectDraft>(draftKey, { ...form, gallery: gallery.filter((item) => item.mediaId !== null) });
-  const [errors, setErrors] = useState<Errors>({});
 
   const save = useMutation({
     mutationFn: async (values: ProjectValues) => {
@@ -245,7 +270,8 @@ function ProjectFormBody(props: ProjectFormBodyProps) {
     else if (summary.trim().length > MAX_LENGTH.summary)
       next.summary = `요약은 ${MAX_LENGTH.summary}자까지 쓸 수 있어요.`;
     if (!start) next.startDate = "YYYY.MM.DD 형식으로 입력해 주세요.";
-    if (!ongoing && !end) next.endDate = "종료일을 입력하거나 진행 중을 골라 주세요.";
+    if (!ongoing && !endDate.trim()) next.endDate = "종료일을 입력하거나 진행 중을 골라 주세요.";
+    else if (!ongoing && !end) next.endDate = "YYYY.MM.DD 형식으로 입력해 주세요.";
     else if (start && end && end < start) next.endDate = "종료일이 시작일보다 빨라요.";
     if (!repoPrivate && githubUrl.trim() && !isUrl(githubUrl.trim()))
       next.githubUrl = "https://로 시작하는 주소를 입력해 주세요.";
@@ -324,6 +350,7 @@ function ProjectFormBody(props: ProjectFormBodyProps) {
                 title: next,
                 slug: current.slugTouched ? current.slug : toSlug(next),
               }));
+              clearErrors(slugTouched ? ["title"] : ["title", "slug"]);
               if (!slugTouched) setSlugStatus("idle");
             }}
           />
@@ -331,7 +358,10 @@ function ProjectFormBody(props: ProjectFormBodyProps) {
         <SlugField
           type="project"
           value={slug}
-          onChange={(value) => setForm((current) => ({ ...current, slug: value, slugTouched: true }))}
+          onChange={(value) => {
+            setForm((current) => ({ ...current, slug: value, slugTouched: true }));
+            clearErrors(["slug"]);
+          }}
           status={slugStatus}
           onStatusChange={setSlugStatus}
           locked={isEdit}
