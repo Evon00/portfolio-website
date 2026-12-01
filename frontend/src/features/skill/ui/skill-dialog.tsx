@@ -1,42 +1,52 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { prepareImage } from "@/shared/libs/upload/upload-image";
 import { unwrapApiResult } from "@/shared/libs/api";
-import { CATEGORY_LABEL, type SkillCategory, type SkillView } from "@/shared/_controllers/skill";
+import { type SkillView, matchSkillCategory } from "@/shared/_controllers/skill";
 import { Button } from "@/shared/components/button";
 import { ButtonCompact } from "@/shared/components/button-compact";
-import { AlertDanger, FormLabel, FormMessage, Select, TextField } from "@/shared/components/form";
+import { AlertDanger, FormLabel, FormMessage, TextField } from "@/shared/components/form";
 import { Icon } from "@/shared/components/icon";
 import { Modal } from "@/shared/components/modal";
 import { SkillLogo } from "@/shared/components/skill";
+import { useDismiss } from "@/shared/hooks";
+import { cn } from "@/shared/utils";
 import { createSkillAction, updateSkillAction } from "@/shared/_controllers/skill/skill.action";
 
 // Figma 오버레이 · 기술 스택 추가 + Upload / Icon Tile. 수정도 같은 창을 쓴다.
-// 카테고리는 Category Tag 5종 중에서 고른다. 아이콘은 없어도 된다(없으면 화면에 이름만 보인다).
+// 카테고리는 직접 입력하고, 이미 쓰는 카테고리를 아래 목록에서 골라 넣을 수도 있다(목록에 없으면 새 카테고리).
+// 아이콘은 없어도 된다(없으면 화면에 이름만 보인다).
 // 아이콘은 고를 때 검사·변환만 하고 미리보기를 보여 준다. 파일은 저장할 때 이름·카테고리와 함께 보낸다.
-const CATEGORY_OPTIONS = (Object.keys(CATEGORY_LABEL) as SkillCategory[]).map((value) => ({
-  value,
-  label: CATEGORY_LABEL[value],
-}));
 
-type SkillDialogProps = { open: boolean; skill?: SkillView; onClose: () => void };
+/** Spring 기술 스택 카테고리 최대 길이 */
+const CATEGORY_MAX_LENGTH = 100;
+
+type SkillDialogProps = {
+  open: boolean;
+  skill?: SkillView;
+  /** 이미 쓰는 카테고리(입력 칸 아래 제안 목록) */
+  categories: string[];
+  onClose: () => void;
+};
 
 export function SkillDialog(props: SkillDialogProps) {
-  const { open, skill, onClose } = props;
+  const { open, skill, categories, onClose } = props;
   return (
     <Modal open={open} onClose={onClose} labelledBy="skill-dialog-title">
-      {open && <SkillForm key={skill?.skillId ?? "new"} skill={skill} onClose={onClose} />}
+      {open && <SkillForm key={skill?.skillId ?? "new"} skill={skill} categories={categories} onClose={onClose} />}
     </Modal>
   );
 }
 
-function SkillForm({ skill, onClose }: Omit<SkillDialogProps, "open">) {
+function SkillForm(props: Omit<SkillDialogProps, "open">) {
+  const { skill, categories, onClose } = props;
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(skill?.name ?? "");
-  const [category, setCategory] = useState<SkillCategory>(skill?.category ?? "BACKEND");
+  const [category, setCategory] = useState(skill?.category ?? "");
+  const [categoryError, setCategoryError] = useState<string | null>(null);
   // file이 있으면 새로 고른 아이콘(url은 미리보기 주소), 없으면 저장된 아이콘
   const [icon, setIcon] = useState<{ file: File | null; url: string } | null>(
     skill?.iconUrl ? { file: null, url: skill.iconUrl } : null,
@@ -54,7 +64,9 @@ function SkillForm({ skill, onClose }: Omit<SkillDialogProps, "open">) {
       // 수정은 바뀐 항목만 넣는다(Spring PATCH). 바뀐 게 없으면 요청하지 않는다.
       const form = new FormData();
       if (!skill || name.trim() !== skill.name) form.set("name", name.trim());
-      if (!skill || category !== skill.category) form.set("category", category);
+      // 대소문자만 다르게 입력했으면 이미 쓰는 카테고리로 맞춘다
+      const nextCategory = matchSkillCategory(category, categories);
+      if (!skill || nextCategory !== skill.category) form.set("category", nextCategory);
       if (icon?.file) form.set("icon", icon.file);
       if (skill?.iconUrl && !icon) form.set("deleteIcon", "true");
       if (skill && [...form.keys()].length === 0) return null;
@@ -82,8 +94,11 @@ function SkillForm({ skill, onClose }: Omit<SkillDialogProps, "open">) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim()) return setNameError("이름을 입력해 주세요.");
-    setNameError(null);
+    const nextNameError = name.trim() ? null : "이름을 입력해 주세요.";
+    const nextCategoryError = category.trim() ? null : "카테고리를 입력해 주세요.";
+    setNameError(nextNameError);
+    setCategoryError(nextCategoryError);
+    if (nextNameError || nextCategoryError) return;
     save.mutate();
   }
 
@@ -180,14 +195,21 @@ function SkillForm({ skill, onClose }: Omit<SkillDialogProps, "open">) {
       </div>
 
       <div className="flex flex-col gap-2">
-        <FormLabel required>카테고리</FormLabel>
-        <Select
+        <FormLabel htmlFor="skill-category" required>
+          카테고리
+        </FormLabel>
+        <CategoryField
+          id="skill-category"
           value={category}
-          options={CATEGORY_OPTIONS}
-          onChange={setCategory}
-          label="카테고리"
-          className="w-full"
+          categories={categories}
+          invalid={Boolean(categoryError)}
+          onChange={(next) => {
+            setCategory(next);
+            setCategoryError(null);
+            save.reset();
+          }}
         />
+        {categoryError && <FormMessage status="error">{categoryError}</FormMessage>}
       </div>
 
       {save.error && <AlertDanger>{save.error.message}</AlertDanger>}
@@ -200,5 +222,102 @@ function SkillForm({ skill, onClose }: Omit<SkillDialogProps, "open">) {
         </Button>
       </div>
     </form>
+  );
+}
+
+type CategoryFieldProps = {
+  id: string;
+  value: string;
+  categories: string[];
+  invalid: boolean;
+  onChange: (value: string) => void;
+};
+
+// 카테고리 입력 칸 + 제안 목록. 칸을 누르거나 입력하면 이미 쓰는 카테고리 중 입력한 글자가 들어간 것을 보여 준다.
+// ↑↓로 고르고 Enter로 넣는다. 목록에 없는 값은 그대로 새 카테고리가 된다.
+function CategoryField(props: CategoryFieldProps) {
+  const { id, value, categories, invalid, onChange } = props;
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(rootRef, open, close);
+
+  const keyword = value.trim().toLowerCase();
+  const options = categories.filter((category) => category.toLowerCase().includes(keyword));
+  const showList = open && options.length > 0;
+
+  function pick(category: string) {
+    onChange(category);
+    setOpen(false);
+    setActive(-1);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setOpen(true);
+      setActive((index) => Math.min(index + 1, options.length - 1));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive((index) => Math.max(index - 1, 0));
+    } else if (event.key === "Enter" && showList && active >= 0) {
+      event.preventDefault();
+      pick(options[active]);
+    } else if (event.key === "Escape" && showList) {
+      // 목록만 닫고 창(dialog)은 닫지 않는다
+      event.preventDefault();
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div ref={rootRef} className="relative">
+      <TextField
+        id={id}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
+        autoComplete="off"
+        maxLength={CATEGORY_MAX_LENGTH}
+        value={value}
+        invalid={invalid}
+        placeholder="예: Backend"
+        onFocus={() => setOpen(true)}
+        onKeyDown={handleKeyDown}
+        onChange={(event) => {
+          onChange(event.target.value);
+          setOpen(true);
+          setActive(-1);
+        }}
+      />
+      {showList && (
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute top-[54px] right-0 left-0 z-20 flex max-h-[220px] flex-col gap-0.5 overflow-y-auto rounded-xl border border-line-01 bg-content-inverse p-1.5 shadow-panel"
+        >
+          {options.map((category, index) => (
+            <li key={category} id={`${listId}-${index}`} role="option" aria-selected={index === active}>
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={() => pick(category)}
+                onMouseEnter={() => setActive(index)}
+                className={cn(
+                  "flex w-full items-center rounded-lg px-2.5 py-[9px] text-left text-body-m text-content-01 transition-colors",
+                  index === active && "bg-primary-subtle",
+                )}
+              >
+                <span className="truncate">{category}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

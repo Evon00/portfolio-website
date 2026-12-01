@@ -1,5 +1,5 @@
 import type { FindProfileItem, FindProfileResponseDto } from "@/shared/_generated";
-import { type SkillView, toSkillCategory } from "@/shared/_controllers/skill/skill.types";
+import type { SkillView } from "@/shared/_controllers/skill/skill.types";
 
 // 히어로 위 직무 문구. 관리자가 한 명이고 바뀔 일이 거의 없어 Spring에 두지 않고 프론트 상수로 둔다.
 export const PROFILE_ROLE = "BACKEND DEVELOPER";
@@ -21,7 +21,7 @@ export function toCoreSkillView(skill: FindProfileItem): CoreSkillView {
   return {
     skillId: skill.skillId,
     name: skill.skillName,
-    category: toSkillCategory(skill.skillCategory),
+    category: skill.skillCategory,
     iconUrl: skill.skillUrl,
   };
 }

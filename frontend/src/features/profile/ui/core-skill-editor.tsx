@@ -5,7 +5,6 @@ import { useState } from "react";
 import { useSkillListQuery } from "@/shared/_controllers/skill";
 import type { CoreSkillView } from "@/shared/_controllers/profile";
 import { useReorder } from "@/shared/hooks";
-import { CATEGORY_LABEL } from "@/shared/_controllers/skill";
 import { CategoryTag } from "@/shared/components/admin/category-tag";
 import { OrderItem, OrderItemRemove } from "@/shared/components/admin/order-item";
 import { AdminPanel, PanelHeader } from "@/shared/components/admin/panel";
@@ -51,7 +50,7 @@ export function CoreSkillEditor({ value, onChange }: CoreSkillEditorProps) {
                 )}
               </span>
               <span className="min-w-0 flex-1 truncate font-mono text-eyebrow text-content-01">{skill.name}</span>
-              <span className="font-mono text-mono-m text-content-03">{CATEGORY_LABEL[skill.category]}</span>
+              <span className="font-mono text-mono-m text-content-03">{skill.category}</span>
               <OrderItemRemove label={skill.name} onClick={() => toggle(skill)} />
             </OrderItem>
           ))}

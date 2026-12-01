@@ -3,7 +3,7 @@
 import { toFile, toMultipartBody } from "@/shared/libs/api/client";
 import { withAdminAction } from "@/shared/libs/auth/guard";
 import { createSkill, deleteSkill, updateSkill } from "./skill.service";
-import { type SkillCategory, toSkillCategoryValue, toSkillView } from "./skill.types";
+import { toSkillView } from "./skill.types";
 
 // 아이콘 파일이 있어 화면은 FormData(name · category · icon · deleteIcon)로 보내고, 여기서 Spring multipart로 바꾼다.
 // 수정은 Spring PATCH 방식이다: 화면이 바뀐 항목만 넣고, 넣지 않은 항목은 보내지 않는다(기존 값 유지).
@@ -13,7 +13,7 @@ function readForm(form: FormData) {
   const category = form.get("category");
   return {
     name: typeof name === "string" ? name.trim() : undefined,
-    category: typeof category === "string" ? toSkillCategoryValue(category as SkillCategory) : undefined,
+    category: typeof category === "string" ? category.trim() : undefined,
     icon: toFile(form.get("icon")),
     deleteIcon: form.get("deleteIcon") === "true",
   };

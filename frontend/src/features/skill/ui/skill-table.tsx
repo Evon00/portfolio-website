@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { adminQueryKeys } from "@/shared/libs/api";
-import { CATEGORY_LABEL, type SkillCategory, type SkillView } from "@/shared/_controllers/skill";
+import { type SkillView, toSkillCategories } from "@/shared/_controllers/skill";
 import { CategoryTag } from "@/shared/components/admin/category-tag";
 import { DataTable, Td, Th, Tr } from "@/shared/components/admin/data-table";
 import { useDeleteDialog } from "@/shared/components/admin/delete-dialog";
@@ -21,7 +21,8 @@ import { SkillDialog } from "./skill-dialog";
 // Figma 관리자 · 기술 스택. 카테고리 칩 + 이름 검색으로 거르고, 추가·수정은 같은 창을 쓴다.
 export function SkillTable() {
   const { data: skills, isPending, isError, refetch } = useSkillListQuery();
-  const [category, setCategory] = useState<SkillCategory | "ALL">("ALL");
+  // null = 전체
+  const [category, setCategory] = useState<string | null>(null);
   const [keyword, setKeyword] = useState("");
   const [dialog, setDialog] = useState<{ skill?: SkillView } | null>(null);
   const remove = useDeleteDialog({
@@ -36,9 +37,12 @@ export function SkillTable() {
     ],
   });
 
+  // 카테고리 칩은 등록된 기술들이 쓰는 카테고리로 만든다. 고른 카테고리의 기술을 모두 지우면 전체로 돌아간다.
+  const categories = toSkillCategories(skills ?? []);
+  const selected = category !== null && categories.includes(category) ? category : null;
   const k = keyword.trim().toLowerCase();
   const visible = (skills ?? []).filter(
-    (skill) => (category === "ALL" || skill.category === category) && (!k || skill.name.toLowerCase().includes(k)),
+    (skill) => (selected === null || skill.category === selected) && (!k || skill.name.toLowerCase().includes(k)),
   );
 
   return (
@@ -64,12 +68,12 @@ export function SkillTable() {
         }
       />
       <div role="group" aria-label="카테고리" className="flex flex-wrap gap-2">
-        <FilterChip label="전체" selected={category === "ALL"} onClick={() => setCategory("ALL")} />
-        {(Object.keys(CATEGORY_LABEL) as SkillCategory[]).map((value) => (
+        <FilterChip label="전체" selected={selected === null} onClick={() => setCategory(null)} />
+        {categories.map((value) => (
           <FilterChip
             key={value}
-            label={CATEGORY_LABEL[value]}
-            selected={category === value}
+            label={value}
+            selected={selected === value}
             onClick={() => setCategory(value)}
             className="font-mono"
           />
@@ -106,10 +110,10 @@ export function SkillTable() {
                     {skill.name}
                   </span>
                 </Td>
-                <Td>
+                <Td className="text-center">
                   <CategoryTag category={skill.category} />
                 </Td>
-                <Td className="font-mono text-mono-l text-content-01">{formatDate(skill.createdAt)}</Td>
+                <Td className="text-center font-mono text-mono-l text-content-01">{formatDate(skill.createdAt)}</Td>
                 <Td>
                   <div className="flex justify-end gap-1.5">
                     <ButtonCompact onClick={() => setDialog({ skill })}>수정</ButtonCompact>
@@ -126,7 +130,12 @@ export function SkillTable() {
           </tbody>
         </DataTable>
       )}
-      <SkillDialog open={dialog !== null} skill={dialog?.skill} onClose={() => setDialog(null)} />
+      <SkillDialog
+        open={dialog !== null}
+        skill={dialog?.skill}
+        categories={categories}
+        onClose={() => setDialog(null)}
+      />
       {remove.dialog}
     </>
   );
