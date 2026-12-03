@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getPostDetail } from "@/shared/_controllers/post/index.server";
+import { PostImageZoom } from "@/features/post/ui/post-image-zoom";
 import { ViewCount } from "@/features/post/ui/view-count";
 import { ArticleFooter } from "@/shared/components/back-button";
 import { Container } from "@/shared/components/container";
@@ -44,31 +45,35 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
         </p>
       </Container>
 
-      {/* cover: 썸네일(본문 첫 이미지)이 있을 때만. 세이지 캐릭터가 뒤에서 걸쳐 있다. */}
-      {post.thumbnailUrl && (
-        <Container size="narrow" className="pt-[104px] pb-[60px]">
-          <div className="relative">
-            <PaperAsset name="blob-sage-smile" className="-top-[58px] left-10 h-[105.75px] w-[160px]" />
-            <div className="relative aspect-video overflow-hidden rounded-pill bg-background-04">
-              <Image
-                src={post.thumbnailUrl}
-                alt=""
-                fill
-                loading="eager"
-                fetchPriority="high"
-                sizes="(min-width: 860px) 780px, 100vw"
-                className="object-cover"
-              />
+      {/* 표지·본문 이미지를 누르면 크게 보기 */}
+      <PostImageZoom>
+        {/* cover: 썸네일(본문 첫 이미지)이 있을 때만. 세이지 캐릭터가 뒤에서 걸쳐 있다. */}
+        {post.thumbnailUrl && (
+          <Container size="narrow" className="pt-[104px] pb-[60px]">
+            <div className="relative">
+              <PaperAsset name="blob-sage-smile" className="-top-[58px] left-10 h-[105.75px] w-[160px]" />
+              <div className="relative aspect-video overflow-hidden rounded-pill bg-background-04">
+                <Image
+                  src={post.thumbnailUrl}
+                  alt=""
+                  fill
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="(min-width: 860px) 1170px, 150vw"
+                  data-zoom-src={post.thumbnailUrl}
+                  className="object-cover"
+                />
+              </div>
             </div>
-          </div>
-        </Container>
-      )}
+          </Container>
+        )}
 
-      <Container size="narrow" className={post.thumbnailUrl ? "pb-40" : "pt-14 pb-40"}>
-        {/* 렌더러가 만든 HTML. 원시 HTML을 허용하지 않는 파이프라인이라 그대로 넣는다. */}
-        <div className="prose prose-blog" dangerouslySetInnerHTML={{ __html: html }} />
-        <ArticleFooter backHref="/blog" end={<ScrollTopLink />} className="mt-14" />
-      </Container>
+        <Container size="narrow" className={post.thumbnailUrl ? "pb-40" : "pt-14 pb-40"}>
+          {/* 렌더러가 만든 HTML. 원시 HTML을 허용하지 않는 파이프라인이라 그대로 넣는다. */}
+          <div className="prose prose-blog" dangerouslySetInnerHTML={{ __html: html }} />
+          <ArticleFooter backHref="/blog" end={<ScrollTopLink />} className="mt-14" />
+        </Container>
+      </PostImageZoom>
     </article>
   );
 }

@@ -19,7 +19,7 @@ export function BlogCardFeatured({ post, className }: { post: PostCardView; clas
         <PostThumbnail
           src={post.thumbnailUrl}
           ratio="16:10"
-          sizes="(min-width: 1280px) 520px, 90vw"
+          sizes="(min-width: 1280px) 780px, 135vw"
           className="rounded-pill border-2 border-transparent transition-colors group-hover:border-primary-muted"
         />
       </div>
@@ -45,7 +45,7 @@ export function BlogCardItem({ post, className }: { post: PostCardView; classNam
       <PostThumbnail
         src={post.thumbnailUrl}
         ratio="1:1"
-        sizes="160px"
+        sizes="400px"
         className="w-[142px] shrink-0 rounded-2xl border-2 border-transparent transition-colors group-hover:border-primary-muted"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
@@ -76,7 +76,7 @@ export function BlogRow({ post, className }: { post: PostCardView; className?: s
       <PostThumbnail
         src={post.thumbnailUrl}
         ratio="16:10"
-        sizes="(min-width: 1024px) 260px, 90vw"
+        sizes="(min-width: 1024px) 390px, 135vw"
         className="rounded-2xl border-2 border-transparent transition-colors group-hover:border-primary-muted lg:w-[260px] lg:shrink-0"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
