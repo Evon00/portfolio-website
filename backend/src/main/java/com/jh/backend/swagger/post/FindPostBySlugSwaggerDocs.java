@@ -18,9 +18,7 @@ import java.lang.annotation.Target;
         description = """
                 방문자가 슬러그로 게시글 상세를 조회합니다. (인증 불필요)
 
-                - 같은 IP가 24시간 안에 처음 조회하면 조회수가 1 증가하고, 조회 로그(IP, User-Agent)를 기록합니다.
-                - 24시간 안에 다시 조회하면 조회수, 조회 로그 모두 변경되지 않습니다.
-                - 조회수가 증가해도 본문 수정일(`postModifiedAt`)은 바뀌지 않습니다.
+                - 조회만 하며 조회수를 올리지 않습니다. (공개 상세 화면이 캐시되므로 조회수는 `POST /api/post/{postId}/view`에서 따로 올립니다)
                 - 삭제됐거나 존재하지 않는 슬러그는 404입니다. (형식이 틀린 슬러그 포함)
 
                 ---
@@ -41,7 +39,7 @@ import java.lang.annotation.Target;
                 | `postContent` | `String` | 게시글 본문 (마크다운 원문) |
                 | `postSlug` | `String` | 게시글 슬러그 |
                 | `postThumbnailUrl` | `String` | 썸네일 URL (본문 첫 번째 업로드 이미지, 없으면 null) |
-                | `postView` | `Long` | 조회수 (이번 조회 반영) |
+                | `postView` | `Long` | 현재 조회수 |
                 | `postModifiedAt` | `OffsetDateTime` | 본문 수정일 (수정 전이면 null) |
                 | `createdAt` | `OffsetDateTime` | 등록일 |
                 | `skills[].skillId` | `Long` | 기술 스택 PK |

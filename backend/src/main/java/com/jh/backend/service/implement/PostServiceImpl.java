@@ -5,6 +5,7 @@ import com.jh.backend.dto.post.item.FindAllPostsItem;
 import com.jh.backend.dto.post.item.PostSkillItem;
 import com.jh.backend.dto.post.request.FindAllPostsRequestDto;
 import com.jh.backend.dto.post.response.FindPostBySlugResponseDto;
+import com.jh.backend.dto.post.response.IncreasePostViewResponseDto;
 import com.jh.backend.entity.Post;
 import com.jh.backend.entity.PostViewLog;
 import com.jh.backend.exception.CustomException;
@@ -73,10 +74,10 @@ public class PostServiceImpl implements PostService {
 
     // 게시글 상세 조회 (슬러그, 인증 불필요)
     //      -> 슬러그 형식 검증 없음 (형식이 틀리면 게시글이 없으므로 404)
-    //      -> clientIp, userAgent는 컨트롤러에서 추출 (IpUtils.getClientIp, User-Agent 헤더)
+    //      -> 조회수 증가, 조회 로그 기록 없음 (공개 상세 화면이 캐시되므로 조회수는 increasePostView에서 따로 올림)
     @Override
-    @Transactional
-    public FindPostBySlugResponseDto findPostBySlug(String postSlug, String clientIp, String userAgent) {
+    @Transactional(readOnly = true)
+    public FindPostBySlugResponseDto findPostBySlug(String postSlug) {
 
         // 1. 게시글 조회
         //      -> 삭제된 게시글 제외 (@SQLRestriction)
@@ -84,8 +85,36 @@ public class PostServiceImpl implements PostService {
         Post post = postRepository.findBySlug(postSlug).orElseThrow(
                 () -> new CustomException(ExceptionCode.POST_NOT_FOUND));
 
+        // 2. 게시글 기술 스택 조회 (findAllByPostIdIn, priority 오름차순)
+        //      -> skillUrl은 s3 key를 공개 주소로 변환
+        List<PostSkillItem> skills = postSkillRepository.findAllByPostIdIn(List.of(post.getId())).stream()
+                .map(postSkill -> PostSkillItem.fromEntity(postSkill, fileUtil.toUrl(postSkill.getSkill().getS3Key())))
+                .toList();
+
+        // 3. 응답 DTO로 변환
+        //      -> postView는 현재 조회수
+        //      -> postThumbnailUrl은 썸네일 s3 key를 공개 주소로 변환 (없으면 null)
+        //      -> 본문은 저장된 원문 그대로 응답
+        return FindPostBySlugResponseDto.fromEntity(post, post.getView(),
+                fileUtil.toUrl(post.getThumbnailS3Key()), skills);
+    }
+
+    // 게시글 조회수 증가 (인증 불필요)
+    //      -> 공개 상세 화면이 캐시된 본문을 보여 준 뒤 따로 호출 (상세 조회는 캐시되므로 조회수를 따로 올림)
+    //      -> clientIp, userAgent는 컨트롤러에서 추출 (IpUtils.getClientIp, User-Agent 헤더)
+    //          -> Next 서버가 방문자 IP를 X-Forwarded-For로 전달, 신뢰 프록시(같은 서버)에서 온 요청만 해석 (forward-headers-strategy=native)
+    @Override
+    @Transactional
+    public IncreasePostViewResponseDto increasePostView(Long postId, String clientIp, String userAgent) {
+
+        // 1. 게시글 조회
+        //      -> 삭제된 게시글 제외 (@SQLRestriction)
+        //      exc. 게시글 미존재 또는 삭제된 경우 에러 처리 (POST_NOT_FOUND, 404)
+        Post post = postRepository.findById(postId).orElseThrow(
+                () -> new CustomException(ExceptionCode.POST_NOT_FOUND));
+
         // 2. 같은 IP의 24시간 내 조회 기록 확인
-        //      -> clientIp를 InetAddress로 변환 (IP 문자열이라 DNS 조회 없음)
+        //      -> clientIp를 InetAddress로 변환 (IP 문자열이라 DNS 조회 없음, 실패시 0.0.0.0)
         //      -> existsByPostIdAndIpAddressAndCreatedAtAfter(postId, ip, 현재 - 24시간)
         InetAddress ipAddress = toInetAddress(clientIp);
         boolean viewed = postViewLogRepository.existsByPostIdAndIpAddressAndCreatedAtAfter(
@@ -106,18 +135,9 @@ public class PostServiceImpl implements PostService {
                     .build());
         }
 
-        // 4. 게시글 기술 스택 조회 (findAllByPostIdIn, priority 오름차순)
-        //      -> skillUrl은 s3 key를 공개 주소로 변환
-        List<PostSkillItem> skills = postSkillRepository.findAllByPostIdIn(List.of(post.getId())).stream()
-                .map(postSkill -> PostSkillItem.fromEntity(postSkill, fileUtil.toUrl(postSkill.getSkill().getS3Key())))
-                .toList();
-
-        // 5. 응답 DTO로 변환
+        // 4. 응답 DTO로 변환
         //      -> postView는 증가한 경우 조회한 값 + 1 (엔티티 재조회 없음)
-        //      -> postThumbnailUrl은 썸네일 s3 key를 공개 주소로 변환 (없으면 null)
-        //      -> 본문은 저장된 원문 그대로 응답
-        return FindPostBySlugResponseDto.fromEntity(post, viewed ? post.getView() : post.getView() + 1,
-                fileUtil.toUrl(post.getThumbnailS3Key()), skills);
+        return new IncreasePostViewResponseDto(viewed ? post.getView() : post.getView() + 1);
     }
 
     // IP 문자열을 InetAddress로 변환 (IP 문자열이라 DNS 조회 없음, 변환 실패시 0.0.0.0)

@@ -60,10 +60,11 @@ public class AdminSkillServiceImpl implements AdminSkillService {
             throw new CustomException(ExceptionCode.SKILL_NAME_DUPLICATED);
         }
 
-        // 3. 아이콘 업로드 (StorageFolder.SKILL)
-        //      exc. 파일 미존재, 용량 초과, 허용하지 않는 형식이면 에러 처리 (FileUtil에서 검증)
+        // 3. 아이콘 업로드 (선택, StorageFolder.SKILL)
+        //      -> 파일이 없거나 빈 파일이면 업로드하지 않고 아이콘 없이 저장 (원본명, s3 key, 크기, 확장자 null)
+        //      exc. 용량 초과, 허용하지 않는 형식이면 에러 처리 (FileUtil에서 검증)
         //      -> 이후 DB 저장 실패로 롤백되면 업로드한 파일은 S3에서 삭제
-        UploadedFile icon = fileUtil.upload(file, StorageFolder.SKILL);
+        UploadedFile icon = file != null && !file.isEmpty() ? fileUtil.upload(file, StorageFolder.SKILL) : null;
 
         // 4. 기술 스택 저장
         //      -> 동시 요청으로 같은 이름이 저장되면 DB 고유 인덱스에서 에러 처리 (DATA_INTEGRITY_VIOLATION)
@@ -71,10 +72,10 @@ public class AdminSkillServiceImpl implements AdminSkillService {
         Skill skill = skillRepository.save(Skill.builder()
                 .name(name)
                 .category(category)
-                .originalName(icon.originalName())
-                .s3Key(icon.s3Key())
-                .size(icon.size())
-                .ext(icon.ext())
+                .originalName(icon != null ? icon.originalName() : null)
+                .s3Key(icon != null ? icon.s3Key() : null)
+                .size(icon != null ? icon.size() : null)
+                .ext(icon != null ? icon.ext() : null)
                 .build());
         log.info("기술 스택 추가 - skillId = {}", skill.getId());
 
@@ -163,15 +164,24 @@ public class AdminSkillServiceImpl implements AdminSkillService {
             throw new CustomException(ExceptionCode.SKILL_NAME_DUPLICATED);
         }
 
-        // 4. 아이콘 교체
-        //      -> 파일이 없거나 빈 파일이면 기존 아이콘 유지
-        //      exc. 용량 초과, 허용하지 않는 형식이면 에러 처리 (FileUtil에서 검증)
-        //      -> 새 파일은 롤백되면 S3에서 삭제
-        //      -> 기존 파일은 커밋 이후 S3에서 삭제
-        if (file != null && !file.isEmpty()) {
-            String oldS3Key = skill.getS3Key();
+        // 4. 아이콘 교체 또는 삭제
+        //      exc. 새 파일과 deleteIcon=true를 함께 보내면 에러 처리 (SKILL_ICON_REQUEST_INVALID)
+        //      -> 새 파일이 있으면 교체 (용량, 형식은 FileUtil에서 검증, 새 파일은 롤백되면 S3에서 삭제)
+        //      -> deleteIcon이 true면 아이콘 삭제 (아이콘이 없으면 변경 없음)
+        //      -> 파일이 없거나 빈 파일이고 deleteIcon이 true가 아니면 기존 아이콘 유지
+        //      -> 교체, 삭제 모두 기존 파일은 커밋 이후 S3에서 삭제
+        boolean hasFile = file != null && !file.isEmpty();
+        boolean deleteIcon = dto != null && Boolean.TRUE.equals(dto.deleteIcon());
+        if (hasFile && deleteIcon) {
+            throw new CustomException(ExceptionCode.SKILL_ICON_REQUEST_INVALID);
+        }
+        String oldS3Key = skill.getS3Key();
+        if (hasFile) {
             UploadedFile icon = fileUtil.upload(file, StorageFolder.SKILL);
             skill.updateIcon(icon.originalName(), icon.s3Key(), icon.size(), icon.ext());
+            fileUtil.delete(oldS3Key);
+        } else if (deleteIcon && oldS3Key != null) {
+            skill.deleteIcon();
             fileUtil.delete(oldS3Key);
         }
 

@@ -76,6 +76,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/post/*/view").permitAll()
                         .anyRequest().denyAll()
                 )
                 .addFilterBefore(new RateLimitFilter(rateLimitProperties, redisTemplate, handlerExceptionResolver), UsernamePasswordAuthenticationFilter.class)
