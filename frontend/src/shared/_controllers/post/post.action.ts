@@ -1,0 +1,54 @@
+"use server";
+
+import { headers } from "next/headers";
+import type { CreatePostRequestDto, UpdatePostRequestDto } from "@/shared/_generated";
+import { type ApiResult, apiFailure, apiSuccess } from "@/shared/libs/api";
+import { toMultipartBody } from "@/shared/libs/api/client";
+import { visitorIp } from "@/shared/libs/api/visitor";
+import { withAdminAction } from "@/shared/libs/auth/guard";
+import { createPost, deletePost, increasePostView, updatePost, uploadPostImage } from "./post.service";
+import type { PostMediaView } from "./post.types";
+
+// 공개 서버 액션: 조회수 증가. 캐시하지 않는다.
+// 반복 증가 제한(같은 IP 24시간 1회)은 Spring이 한다. 화면은 열 때마다 부르고, 응답의 현재 조회수를 보여 준다.
+export async function increasePostViewAction(postId: number): Promise<ApiResult<{ viewCount: number }>> {
+  try {
+    const requestHeaders = await headers();
+    const { postView } = await increasePostView(
+      { postId },
+      { ip: visitorIp(requestHeaders), userAgent: requestHeaders.get("user-agent") },
+    );
+    return apiSuccess({ viewCount: postView });
+  } catch (error) {
+    return apiFailure(error);
+  }
+}
+
+// 어드민 게시글 저장·삭제. 공개 화면은 요청마다 Spring에서 받으므로 저장하면 바로 반영된다.
+
+/**
+ * 본문 이미지 업로드. 화면은 브라우저에서 변환한 이미지를 FormData(`image`)로 보내고, 여기서 Spring multipart(`file`)로 바꾼다.
+ * 올린 이미지는 게시글에 아직 연결되지 않은 상태다. 등록·수정 때 본문에 남은 이미지의 id를 보내 연결한다.
+ */
+export async function uploadPostImageAction(form: FormData) {
+  return withAdminAction(async (): Promise<PostMediaView> => {
+    const uploaded = await uploadPostImage(toMultipartBody(null, { file: form.get("image") }));
+    return { id: uploaded.postMediaId, url: uploaded.postMediaUrl };
+  });
+}
+
+export async function createPostAction(request: CreatePostRequestDto) {
+  return withAdminAction(() => createPost(request));
+}
+
+/** 바뀐 필드만 담아 보낸다(Spring PATCH). */
+export async function updatePostAction(postId: number, changes: UpdatePostRequestDto) {
+  return withAdminAction(() => updatePost({ postId }, changes));
+}
+
+export async function deletePostAction(postId: number) {
+  return withAdminAction(async () => {
+    await deletePost({ postId });
+    return null;
+  });
+}
