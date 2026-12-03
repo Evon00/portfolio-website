@@ -39,6 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
@@ -57,6 +58,9 @@ import java.util.stream.IntStream;
 public class AdminPostServiceImpl implements AdminPostService {
 
     private static final int MAX_CAPTION_LENGTH = 50;
+    // 썸네일 칸 크기 : 가장 큰 화면 칸(상세 표지 780px 16:9)의 2배
+    private static final int THUMBNAIL_BOX_WIDTH = 1560;
+    private static final int THUMBNAIL_BOX_HEIGHT = 878;
 
     private final AdminRepository adminRepository;
     private final PostRepository postRepository;
@@ -149,6 +153,12 @@ public class AdminPostServiceImpl implements AdminPostService {
         //      -> 캡션 : 각 이미지가 본문에 처음 나온 곳의 alt (빈 값이면 null, 50자 초과시 자름, 본문에 없으면 null)
         ImageAnalysis analysis = analyzeImages(dto.postContent(), postMedias);
 
+        // 5-1. 썸네일 생성 (resolveThumbnail)
+        //      -> 5번 썸네일(첫 연결 이미지의 s3 key)을 원본으로 썸네일 파일을 만들고 그 key를 저장
+        //      -> 첫 이미지가 없으면 만들지 않음 (null), 생성 실패시 원본 key
+        //      -> 이후 단계에서 실패해 롤백되면 만든 썸네일 삭제 (FileUtil)
+        String thumbnailS3Key = resolveThumbnail(analysis.thumbnailS3Key(), null);
+
         // 6. 게시글 저장
         //      -> 조회수 0, 수정일자 null로 저장
         Post post = postRepository.save(Post.builder()
@@ -157,7 +167,7 @@ public class AdminPostServiceImpl implements AdminPostService {
                 .summary(dto.postSummary())
                 .content(dto.postContent())
                 .slug(dto.postSlug())
-                .thumbnailS3Key(analysis.thumbnailS3Key())
+                .thumbnailS3Key(thumbnailS3Key)
                 .build());
 
         // 7. 게시글 기술 스택 저장 (saveAll)
@@ -303,7 +313,13 @@ public class AdminPostServiceImpl implements AdminPostService {
         String thumbnailS3Key = post.getThumbnailS3Key();
         if (contentChanged || mediaChanged) {
             ImageAnalysis analysis = analyzeImages(content, finalMedias);
-            thumbnailS3Key = analysis.thumbnailS3Key();
+
+            // 5-1. 썸네일 생성 (resolveThumbnail)
+            //      -> 첫 연결 이미지가 지금 썸네일의 원본과 같으면 그대로 사용 (다시 만들지 않음)
+            //      -> 바뀌었으면 새로 만들고, 이전 썸네일 파일은 커밋 후 삭제
+            //      -> 첫 이미지가 없어졌으면 null, 이전 썸네일 파일은 커밋 후 삭제
+            //      -> 본문·이미지가 바뀐 경우에만 계산하므로 7번에서 Post.update로 함께 저장
+            thumbnailS3Key = resolveThumbnail(analysis.thumbnailS3Key(), post.getThumbnailS3Key());
 
             // 6. 이미지 연결 변경 (5번을 수행한 경우만, 변경 감지)
         //      -> 최종 목록에서 빠진 기존 이미지는 연결 해제 (PostMedia.unlinkPost, 이후 스케줄러가 정리)
@@ -389,6 +405,48 @@ public class AdminPostServiceImpl implements AdminPostService {
             captions.putIfAbsent(media.getId(), toCaption(image.alt()));
         }
         return new ImageAnalysis(thumbnailS3Key, captions);
+    }
+
+    // 게시글 썸네일 결정 (본문 첫 연결 이미지로 썸네일 파일 생성)
+    //      -> sourceKey : 본문 첫 연결 이미지의 s3 key (없으면 null)
+    //      -> currentThumbnailKey : 게시글의 지금 썸네일 key (추가시 null)
+    private String resolveThumbnail(String sourceKey, String currentThumbnailKey) {
+
+        // 1. 지금 썸네일이 같은 원본으로 만든 썸네일이면 그대로 반환
+        //      -> 썸네일 폴더(POST_THUMBNAIL)의 파일이고, 파일명(UUID)이 원본과 같으면 같은 원본으로 판단
+        boolean currentIsThumbnail = fileUtil.isInFolder(currentThumbnailKey, StorageFolder.POST_THUMBNAIL);
+        if (sourceKey != null && currentIsThumbnail && fileBaseName(currentThumbnailKey).equals(fileBaseName(sourceKey))) {
+            return currentThumbnailKey;
+        }
+
+        // 2. 새 썸네일 결정
+        //      -> 첫 이미지가 없으면 null (만들지 않음)
+        //      -> 있으면 FileUtil.createThumbnail(sourceKey, POST_THUMBNAIL, 1560, 878)
+        //          -> 1560 x 878 : 가장 큰 화면 칸(상세 표지 780px 16:9)의 2배
+        //      -> 생성 실패(null)하면 원본 key 사용 (log.warn, 게시글 저장은 계속)
+        String thumbnailKey = null;
+        if (sourceKey != null) {
+            thumbnailKey = fileUtil.createThumbnail(sourceKey, StorageFolder.POST_THUMBNAIL, THUMBNAIL_BOX_WIDTH, THUMBNAIL_BOX_HEIGHT);
+            if (thumbnailKey == null) {
+                log.warn("게시글 썸네일 생성 실패, 원본 사용 - sourceKey = {}", sourceKey);
+                thumbnailKey = sourceKey;
+            }
+        }
+
+        // 3. 이전 썸네일 삭제
+        //      -> 지금 썸네일이 썸네일 폴더의 파일이고 새 썸네일과 다르면 커밋 후 삭제 (FileUtil.delete)
+        //      -> 원본 이미지 key(예전 게시글, 생성 실패)는 이미지 파일이므로 삭제하지 않음
+        if (currentIsThumbnail && !currentThumbnailKey.equals(thumbnailKey)) {
+            fileUtil.delete(currentThumbnailKey);
+        }
+
+        // 4. 새 썸네일 key 반환
+        return thumbnailKey;
+    }
+
+    // s3 key의 확장자를 뺀 파일명 (UUID)
+    private String fileBaseName(String s3Key) {
+        return StringUtils.stripFilenameExtension(StringUtils.getFilename(s3Key));
     }
 
     // 본문 이미지 분석 결과 (썸네일 s3 key, 이미지 PK별 캡션)

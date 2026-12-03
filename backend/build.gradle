@@ -37,6 +37,9 @@ dependencies {
         exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
     }
     implementation 'org.apache.tika:tika-core:3.4.0'
+    // 게시글 썸네일 생성 (리사이즈), WebP 읽기 (ImageIO 플러그인)
+    implementation 'net.coobird:thumbnailator:0.4.21'
+    implementation 'com.twelvemonkeys.imageio:imageio-webp:3.12.0'
     implementation 'com.github.ben-manes.caffeine:caffeine'
     compileOnly 'org.projectlombok:lombok'
     runtimeOnly 'org.postgresql:postgresql'
