@@ -12,12 +12,20 @@ import { RelativeTime } from "@/shared/components/relative-time";
 import { SkillTagList } from "@/shared/components/skill";
 import { TextLink } from "@/shared/components/text-link";
 import { ScrollTopLink } from "@/shared/components/scroll-top-link";
+import { pageMetadata } from "@/shared/libs/seo";
 
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const detail = await getPostDetail(slug);
   if (!detail) return {};
-  return { title: detail.post.title, description: detail.post.summary };
+  const { post } = detail;
+  return pageMetadata({
+    title: post.title,
+    description: post.summary,
+    path: `/blog/${post.slug}`,
+    image: post.thumbnailUrl,
+    article: { publishedTime: post.publishedAt },
+  });
 }
 
 export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">) {
