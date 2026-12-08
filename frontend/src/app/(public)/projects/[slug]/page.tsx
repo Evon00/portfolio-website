@@ -10,12 +10,19 @@ import { PaperAsset } from "@/shared/components/paper/paper-asset";
 import { SkillChipMedium } from "@/shared/components/skill";
 import { StatusBadge } from "@/shared/components/status-badge";
 import { TextLink } from "@/shared/components/text-link";
+import { pageMetadata } from "@/shared/libs/seo";
 
 export async function generateMetadata({ params }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const detail = await getProjectDetail(slug);
   if (!detail) return {};
-  return { title: detail.project.title, description: detail.project.summary };
+  const { project } = detail;
+  return pageMetadata({
+    title: project.title,
+    description: project.summary,
+    path: `/projects/${project.slug}`,
+    image: project.images[0]?.url,
+  });
 }
 
 export default async function ProjectDetailPage({ params }: PageProps<"/projects/[slug]">) {

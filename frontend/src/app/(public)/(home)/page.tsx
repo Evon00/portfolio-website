@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getLatestPosts } from "@/shared/_controllers/post/index.server";
 import { BlogCardFeatured, BlogCardItem } from "@/features/post/ui/blog-cards";
 import { getProfile } from "@/shared/_controllers/profile/index.server";
@@ -10,6 +11,9 @@ import { SectionTitle } from "@/shared/components/title";
 import { cn } from "@/shared/utils";
 import { HeroSection } from "@/app/(public)/_components/hero-section";
 import { SectionError } from "@/app/(public)/_components/section-error";
+import { pageMetadata } from "@/shared/libs/seo";
+
+export const metadata: Metadata = pageMetadata({ path: "/" });
 
 // 메인: 히어로 · 주요 프로젝트 캐러셀 · 블로그. 요청마다 Spring에서 받아 그린다(설계 문서 6절).
 export default async function HomePage() {

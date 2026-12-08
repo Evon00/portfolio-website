@@ -3,8 +3,9 @@ import { getProjects } from "@/shared/_controllers/project/index.server";
 import { ProjectList } from "@/features/project/ui/project-list";
 import { Container } from "@/shared/components/container";
 import { ListHeading, TotalCount } from "@/shared/components/list-heading";
+import { pageMetadata } from "@/shared/libs/seo";
 
-export const metadata: Metadata = { title: "프로젝트" };
+export const metadata: Metadata = pageMetadata({ title: "프로젝트", path: "/projects" });
 
 export default async function ProjectsPage() {
   const projects = await getProjects();
