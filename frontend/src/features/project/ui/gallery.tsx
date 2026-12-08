@@ -11,7 +11,7 @@ import { GalleryLightbox } from "./gallery-lightbox";
 export type GalleryImage = { url: string; caption: string | null };
 
 // Figma Components › Gallery. 프로젝트 상세 이미지 갤러리.
-// 1280 이상(Pointer): 좌우 화살표 + 썸네일 클릭. 미만(Touch): 메인 이미지 스와이프 + 썸네일 탭.
+// 1280 이상(Pointer): 좌우 화살표(이미지에 마우스를 올렸을 때만) + 썸네일 클릭. 미만(Touch): 메인 이미지 스와이프 + 썸네일 탭.
 // 전환: Dissolve 200ms ease-out. 메인 이미지를 누르면 크게 보기(Lightbox)가 같은 index로 열린다.
 // 이미지가 없으면 Image Placeholder(프로젝트 16:9)만 보여 주고 캡션·썸네일·화살표는 숨긴다.
 export function Gallery({ images, title }: { images: GalleryImage[]; title: string }) {
@@ -31,7 +31,7 @@ export function Gallery({ images, title }: { images: GalleryImage[]; title: stri
   return (
     <div className="flex flex-col items-center gap-fluid-10-14">
       <div
-        className="relative aspect-video w-full touch-pan-y overflow-hidden rounded-2xl bg-background-05 xl:rounded-pill"
+        className="group relative aspect-video w-full touch-pan-y overflow-hidden rounded-2xl bg-background-05 xl:rounded-pill"
         {...swipe}
       >
         {images.map((image, i) => (
@@ -58,18 +58,11 @@ export function Gallery({ images, title }: { images: GalleryImage[]; title: stri
             />
           </button>
         ))}
-        <CarouselArrow
-          direction="prev"
-          disabled={index === 0}
-          onClick={prev}
-          className="absolute top-1/2 left-3.5 hidden -translate-y-1/2 xl:flex"
-        />
-        <CarouselArrow
-          direction="next"
-          disabled={index === last}
-          onClick={next}
-          className="absolute top-1/2 right-3.5 hidden -translate-y-1/2 xl:flex"
-        />
+        {/* 화살표는 이미지에 마우스를 올리거나 키보드로 들어왔을 때만 보인다(평소엔 이미지를 가리지 않게). */}
+        <div className="pointer-events-none absolute inset-0 hidden items-center justify-between px-3.5 opacity-0 transition-opacity duration-(--duration-fade) ease-out group-focus-within:opacity-100 group-hover:opacity-100 xl:flex">
+          <CarouselArrow direction="prev" disabled={index === 0} onClick={prev} className="pointer-events-auto" />
+          <CarouselArrow direction="next" disabled={index === last} onClick={next} className="pointer-events-auto" />
+        </div>
       </div>
 
       {caption && <p className="text-caption text-content-03 xl:text-body-m">{caption}</p>}
