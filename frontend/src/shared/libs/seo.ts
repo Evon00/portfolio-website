@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 export const SITE_URL = "https://evon00.dev";
 export const SITE_NAME = "유재혁.log";
 export const SITE_DESCRIPTION = "백엔드 개발자 유재혁의 포트폴리오와 개발 블로그";
+// 미리보기 이미지가 따로 없는 화면(메인 · 목록 등)의 기본 이미지. 메인 히어로 캐릭터(1200×630).
+const DEFAULT_OG_IMAGE = "/images/og-main.jpg";
 
 type PageMetadataInput = {
   /** 탭 제목. 비우면 사이트 이름만 쓴다(메인). */
@@ -11,7 +13,7 @@ type PageMetadataInput = {
   description?: string;
   /** canonical · og:url이 될 경로. 예: /blog/my-post */
   path: string;
-  /** 링크 미리보기 이미지(게시글 썸네일, 프로젝트 첫 이미지) */
+  /** 링크 미리보기 이미지(게시글 썸네일, 프로젝트 첫 이미지). 없으면 기본 이미지를 쓴다. */
   image?: string | null;
   /** 게시글이면 article과 작성일 */
   article?: { publishedTime: string };
@@ -25,7 +27,7 @@ export function pageMetadata({
   image,
   article,
 }: PageMetadataInput): Metadata {
-  const images = image ? [image] : undefined;
+  const images = [image || DEFAULT_OG_IMAGE];
   return {
     ...(title && { title }),
     description,
@@ -39,6 +41,6 @@ export function pageMetadata({
       images,
       ...(article ? { type: "article", publishedTime: article.publishedTime } : { type: "website" }),
     },
-    twitter: { card: image ? "summary_large_image" : "summary", title: title ?? SITE_NAME, description, images },
+    twitter: { card: "summary_large_image", title: title ?? SITE_NAME, description, images },
   };
 }

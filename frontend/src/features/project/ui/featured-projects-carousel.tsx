@@ -6,7 +6,7 @@ import { useSwipePager } from "@/shared/hooks";
 import { TextLink } from "@/shared/components/text-link";
 import { SectionTitle } from "@/shared/components/title";
 import type { ProjectCardView } from "@/shared/_controllers/project";
-import { ProjectCard } from "./project-card";
+import { ProjectCard, type ProjectCardStyle } from "./project-card";
 
 // Figma Components › Featured Projects Carousel. 메인 · 주요 프로젝트.
 // 열 수·간격: 1280 이상 3열 40px / 768~1279 2열 32px / 768 미만 1열 24px (Figma).
@@ -35,7 +35,10 @@ function useColumns() {
   return columns;
 }
 
-export function FeaturedProjectsCarousel({ projects }: { projects: ProjectCardView[] }) {
+/** styles: 카드 순서대로의 종이 색·장식(서버가 랜덤으로 고른다) */
+type FeaturedProjectsCarouselProps = { projects: ProjectCardView[]; styles: ProjectCardStyle[] };
+
+export function FeaturedProjectsCarousel({ projects, styles }: FeaturedProjectsCarouselProps) {
   const columns = useColumns();
   const pageCount = Math.max(1, Math.ceil(projects.length / columns));
   const [page, setPage] = useState(0);
@@ -90,7 +93,11 @@ export function FeaturedProjectsCarousel({ projects }: { projects: ProjectCardVi
                 inert={!visible}
                 className="shrink-0 basis-full md:basis-[calc((100%-var(--carousel-gap))/2)] xl:basis-[calc((100%-2*var(--carousel-gap))/3)]"
               >
-                <ProjectCard project={project} className="mx-auto h-full max-w-[432px] md:max-w-none" />
+                <ProjectCard
+                  project={project}
+                  style={styles[i] ?? "lavender"}
+                  className="mx-auto h-full max-w-[432px] md:max-w-none"
+                />
               </li>
             );
           })}

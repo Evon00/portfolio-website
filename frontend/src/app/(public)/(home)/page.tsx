@@ -5,6 +5,7 @@ import { getProfile } from "@/shared/_controllers/profile/index.server";
 import { getProjects } from "@/shared/_controllers/project/index.server";
 import { FEATURED_PROJECT_COUNT } from "@/shared/_controllers/project";
 import { FeaturedProjectsCarousel } from "@/features/project/ui/featured-projects-carousel";
+import { pickProjectCardStyles } from "@/features/project/ui/project-card";
 import { Container } from "@/shared/components/container";
 import { TextLink } from "@/shared/components/text-link";
 import { SectionTitle } from "@/shared/components/title";
@@ -44,7 +45,7 @@ async function FeaturedProjects() {
       </div>
     );
   }
-  return <FeaturedProjectsCarousel projects={projects} />;
+  return <FeaturedProjectsCarousel projects={projects} styles={pickProjectCardStyles(projects)} />;
 }
 
 async function LatestPosts() {
